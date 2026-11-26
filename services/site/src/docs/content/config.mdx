@@ -1,0 +1,140 @@
+---
+title: "Config"
+---
+
+Create `opencode.jsonc` in your project, add the schema, then set only the keys you need. JSON and JSONC both work; use JSONC for comments and trailing commas. You can also ask Orbt to edit the file for you.
+
+```jsonc title="opencode.jsonc"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "anthropic/claude-sonnet-5-5",
+}
+```
+
+## An annotated file
+
+A project config with the keys most projects set, each one explained beside it.
+
+```jsonc title="opencode.jsonc"
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // The default model, as provider/model.
+  "model": "anthropic/claude-sonnet-5-5",
+
+  // The agent a new session starts with.
+  "default_agent": "build",
+
+  // The shell for the terminal and the shell tool.
+  "shell": "/bin/zsh",
+
+  // Ask before the agent pushes.
+  "permissions": [{ "action": "shell", "resource": "git push *", "effect": "ask" }],
+
+  // Extra instruction files, loaded alongside AGENTS.md.
+  "instructions": ["CONTRIBUTING.md", "docs/guidelines/*.md"],
+
+  // A local MCP server.
+  "mcp": {
+    "servers": {
+      "playwright": { "type": "local", "command": ["bunx", "@playwright/mcp"] },
+    },
+  },
+}
+```
+
+## Common keys
+
+| Key             | Takes                             | What it does                                                               |
+| --------------- | --------------------------------- | -------------------------------------------------------------------------- |
+| `model`         | `provider/model`                  | Default model for new sessions. See [Models](/models).                     |
+| `default_agent` | Agent name                        | Agent a new session starts with. See [Agents](/agents).                    |
+| `shell`         | Path                              | Shell for the terminal and the shell tool.                                 |
+| `permissions`   | Ordered rules                     | Allow, ask or deny a tool on a resource. See [Permissions](/permissions).  |
+| `agents`        | Map                               | Override built-in agents or add your own. See [Agents](/agents).           |
+| `commands`      | Map                               | Slash commands as prompt templates. See [Commands](/commands).             |
+| `mcp`           | `{ servers }`                     | Local and remote MCP servers. See [MCP servers](/mcp-servers).             |
+| `providers`     | Map                               | Providers, their models and request settings. See [Providers](/providers). |
+| `plugins`       | List of packages or paths         | Plugins to load. See [Plugins](/plugins).                                  |
+| `instructions`  | List of files, globs and URLs     | Extra instructions loaded with `AGENTS.md`.                                |
+| `skills`        | List of folders and URLs          | Where to find agent skills.                                                |
+| `snapshots`     | Boolean                           | Filesystem snapshots behind undo. On by default.                           |
+| `formatter`     | Boolean or map                    | Format files after the agent writes them.                                  |
+| `watcher`       | `{ ignore }`                      | Paths that never trigger file updates.                                     |
+| `tool_output`   | `{ max_lines, max_bytes }`        | How much of a tool result is kept.                                         |
+| `media`         | `{ image }`                       | How large images are resized before a model sees them.                     |
+| `websearch`     | `{ provider }`                    | Which search integration Orbt uses.                                        |
+| `compaction`    | `{ auto, keep, buffer }`          | Automatic context compaction and what it keeps.                            |
+| `warming`       | `{ prompt, interval, duration }`  | Keep model sessions warm before their cache expires.                       |
+| `update`        | `"notify"`, `"auto"`, `"disable"` | Update checks. Global config only.                                         |
+| `username`      | String                            | Stored, and not shown in conversations.                                    |
+| `experimental`  | Map                               | Settings that may change in any release.                                   |
+
+The schema is the source of truth for every key and its accepted values.
+
+```json
+{ "$schema": "https://opencode.ai/config.json" }
+```
+
+## Where it lives
+
+| Scope   | File                                                                               |
+| ------- | ---------------------------------------------------------------------------------- |
+| Project | `opencode.jsonc` or `.opencode/opencode.jsonc` in the project                      |
+| Global  | `~/.config/opencode/opencode.jsonc`                                                |
+| System  | `/etc/opencode`, `%ProgramData%\opencode`, `/Library/Application Support/opencode` |
+
+Orbt searches from the working directory to the filesystem root, then applies the files it finds from lowest to highest precedence.
+
+1. The global config in `~/.config/opencode`
+2. A direct `opencode.jsonc` in each directory, from the farthest to the closest
+3. An `opencode.jsonc` inside each `.opencode` directory, from the farthest to the closest
+4. The system config
+
+Keys that do not conflict are kept, so a project file overrides only the keys it sets. Every `.opencode` config overrides every direct config, so use one form throughout a tree unless you need that behavior.
+
+On macOS, Orbt also reads managed preferences that MDM tools deploy for the `ai.opencode.managed` domain. Managed settings have the highest precedence and users cannot override them.
+
+## Variables
+
+Reference an environment variable with `{env:NAME}`, and a file's contents with `{file:path}`. Both work anywhere a string value does.
+
+```jsonc title="opencode.jsonc"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "{env:OPENCODE_MODEL}",
+  "providers": {
+    "openai": {
+      "settings": { "apiKey": "{file:~/.secrets/openai-key}" },
+    },
+  },
+}
+```
+
+File paths are relative to the config file, absolute, or start with `~/`. A variable or file that is missing becomes an empty string.
+
+## Experimental
+
+Settings under `experimental` may change, break or be removed in any release.
+
+```jsonc title="opencode.jsonc"
+{
+  "experimental": {
+    "todo": true,
+    "subagent_depth": 2,
+    "background_compaction": true,
+  },
+}
+```
+
+`todo` adds a `todowrite` tool for multi-step work, `subagent_depth` sets how deeply subagents can start subagents, and `background_compaction` writes the compaction summary before it is needed.
+
+### Image generation
+
+`experimental.image_generate.model` sets the default model for the `experimental_image_generate` tool, as `provider/model` with an optional `#variant`. See [Tools](/tools#image-generate).
+
+```jsonc
+{
+  "experimental": { "image_generate": { "model": "openai/gpt-image-2" } },
+}
+```

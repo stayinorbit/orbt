@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Orbt
+Exec=/opt/Orbt/ai.orbt %U
+Terminal=false
+Type=Application
+Icon=ai.orbt
+StartupWMClass=ai.orbt.desktop
+NoDisplay=true
+Comment=The AI development environment
+Categories=Development;

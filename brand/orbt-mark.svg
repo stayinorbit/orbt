@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Orbt mark">
+  <g fill="none" stroke="#ffffff" stroke-width="7">
+    <g transform="rotate(-20 230 286)">
+      <ellipse cx="230" cy="286" rx="190" ry="62" />
+    </g>
+  </g>
+  <circle cx="230" cy="286" r="112" fill="#ffffff" />
+  <clipPath id="orbt-planet">
+    <circle cx="230" cy="286" r="112" />
+  </clipPath>
+  <g clip-path="url(#orbt-planet)">
+    <g transform="rotate(-20 230 286)" fill="none" stroke="#000000" stroke-width="13">
+      <path d="M 420 286 A 190 62 0 0 1 40 286" />
+    </g>
+  </g>
+  <g transform="rotate(-20 230 286)" fill="#ffffff">
+    <circle cx="357" cy="240" r="13" />
+  </g>
+</svg>

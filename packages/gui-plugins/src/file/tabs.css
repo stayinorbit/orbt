@@ -1,0 +1,116 @@
+/* A ghost-text suggestion is drawn by the highlight layer, so it only needs to read as provisional. */
+.file-ghost-text {
+  color: var(--v2-text-text-faint);
+  font-style: italic;
+}
+
+.file-intent-bar {
+  background: linear-gradient(180deg, var(--v2-background-bg-elevated), var(--v2-background-bg-base));
+  box-shadow: 0 1px 0 var(--v2-border-border-subtle);
+}
+
+.file-editor-gutter {
+  border-right: 1px solid var(--v2-border-border-subtle);
+}
+
+.file-intent-suggestion {
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(8px);
+}
+
+/* The status row grows in when the agent starts writing or deleting. */
+.file-agent-activity {
+  animation: file-agent-activity-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* The bulk review strip spans the whole file panel, above the tree and the code. */
+.file-agent-review-bar {
+  animation: file-agent-activity-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.file-agent-review-button {
+  border: 1px solid var(--v2-border-border-base);
+  background: var(--v2-background-bg-elevated);
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+
+.file-agent-review-button:hover {
+  background: var(--v2-background-bg-hover);
+}
+
+.file-agent-review-accept {
+  color: var(--v2-state-fg-success, #2f9e44);
+}
+
+.file-agent-review-reject {
+  color: var(--v2-state-fg-danger, #e03131);
+}
+
+/* Per-hunk actions sit beside the changed code, not in a header. */
+.file-agent-hunk-actions {
+  animation: file-agent-change-in 200ms ease-out both;
+}
+
+.file-agent-hunk-action {
+  width: 18px;
+  height: 18px;
+  background: var(--v2-background-bg-elevated);
+  border: 0.5px solid var(--v2-border-border-base);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.file-agent-hunk-action:hover {
+  background: var(--v2-background-bg-hover);
+}
+
+.file-agent-hunk-accept {
+  color: var(--v2-state-fg-success, #2f9e44);
+}
+
+.file-agent-hunk-reject {
+  color: var(--v2-state-fg-danger, #e03131);
+}
+
+.file-agent-activity-dot {
+  animation: file-agent-activity-pulse 900ms ease-in-out infinite;
+}
+
+@keyframes file-agent-activity-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes file-agent-activity-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.75);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Diff marks fade in so a live agent write reads as a change, not a repaint. */
+.file-agent-change-line,
+.file-agent-change-removed {
+  animation: file-agent-change-in 320ms ease-out both;
+}
+
+@keyframes file-agent-change-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The launcher reads as an action rather than a document, so its label stays muted while selected. */
+:root body #review-panel [data-component="tabs"][data-variant="normal"][data-orientation="horizontal"] [data-slot="tabs-list"] [data-slot="tabs-trigger-wrapper"][data-value^="file://"]
+{
+  padding-inline-start: 8px;
+}

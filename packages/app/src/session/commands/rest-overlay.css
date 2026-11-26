@@ -1,0 +1,83 @@
+.rest-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--v2-background-bg-deep) 92%, transparent);
+  color: var(--v2-text-text-base);
+  animation: rest-overlay-in 240ms ease-out both;
+}
+
+.rest-overlay[data-closing="true"] {
+  animation: rest-overlay-out 180ms ease-in both;
+}
+
+.rest-overlay__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.rest-overlay__content {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.rest-overlay__card {
+  display: flex;
+  min-width: 220px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 24px;
+  border: 0.5px solid var(--v2-border-border-muted);
+  border-radius: 10px;
+  background: var(--v2-background-bg-base);
+  box-shadow: 0 16px 48px var(--v2-border-border-muted);
+  font-family: var(--font-family-sans);
+  text-align: center;
+}
+
+.rest-overlay__label {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: var(--line-height-compact);
+  letter-spacing: 0.04em;
+  color: var(--v2-text-text-base);
+}
+
+.rest-overlay__hint {
+  font-size: 12px;
+  line-height: var(--line-height-compact);
+  color: var(--v2-text-text-faint);
+}
+
+@keyframes rest-overlay-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rest-overlay-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-overlay,
+  .rest-overlay[data-closing="true"] {
+    animation: none;
+  }
+}

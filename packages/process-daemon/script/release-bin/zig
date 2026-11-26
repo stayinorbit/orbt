@@ -1,13 +1,13 @@
 #!/bin/sh
 set -eu
 
-if [ -z "${OPENCODE_REAL_ZIG:-}" ]; then
-  echo "OPENCODE_REAL_ZIG is required" >&2
+if [ -z "${ORBT_REAL_ZIG:-}" ]; then
+  echo "ORBT_REAL_ZIG is required" >&2
   exit 1
 fi
 
 if [ "${1:-}" = "build" ]; then
-  exec "$OPENCODE_REAL_ZIG" "$@" -Dcpu=baseline
+  exec "$ORBT_REAL_ZIG" "$@" -Dcpu=baseline
 fi
 
-exec "$OPENCODE_REAL_ZIG" "$@"
+exec "$ORBT_REAL_ZIG" "$@"

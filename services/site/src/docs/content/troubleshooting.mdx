@@ -132,7 +132,7 @@ opencode debug heap-dump --directory ./snapshots
 ```
 
 - It only uses a server that is already running. It never starts, replaces, or restarts one.
-- Use `--server <url>` to capture a server you started with `opencode serve`. Set `OPENCODE_PASSWORD` if it has one.
+- Use `--server <url>` to capture a server you started with `opencode serve`. Set `ORBT_PASSWORD` if it has one.
   `--directory` is then a path on the server's machine.
 - Open the file in the Memory panel of Chrome DevTools.
 
@@ -218,7 +218,7 @@ The database normally lives at:
 ~/.local/share/opencode/opencode.db
 ```
 
-`OPENCODE_DB` can override the database location.
+`ORBT_DB` can override the database location.
 
 <Callout type="warning">
   Do not delete or edit service files or the database while troubleshooting. Use the service commands to manage the

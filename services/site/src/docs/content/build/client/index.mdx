@@ -46,7 +46,7 @@ subscriber-local cancellation and use the base client's headers.
 const client = Orbt.make({
   baseUrl: "https://opencode.example.com",
   headers: {
-    authorization: `Bearer ${process.env.OPENCODE_TOKEN}`,
+    authorization: `Bearer ${process.env.ORBT_TOKEN}`,
   },
 })
 

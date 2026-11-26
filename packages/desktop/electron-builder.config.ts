@@ -31,7 +31,7 @@ const metainfoFpm = (appId: string) =>
 const previewCompressionFpm = (target: "deb" | "rpm") => [`--${target}-compression-level`, "1"]
 
 function resolveChannel() {
-  const raw = process.env.OPENCODE_CHANNEL
+  const raw = process.env.ORBT_CHANNEL
 
   if (raw === "dev" || raw === "beta" || raw === "prod") return raw
 
@@ -64,9 +64,9 @@ const getBase = (appId: string, channel: "dev" | "beta" | "prod"): Configuration
   const desktopName = `${appId}.desktop`
   // electron-updater reads this feed from app-update.yml (script/pack.ts). Each channel has its own
   // feed. The default is a reserved placeholder, never upstream: a release must set
-  // OPENCODE_UPDATE_URL to its own host (GitHub Releases, R2, the update API).
+  // ORBT_UPDATE_URL to its own host (GitHub Releases, R2, the update API).
   const feed = channel === "prod" ? "latest" : channel
-  const updateUrl = (process.env.OPENCODE_UPDATE_URL ?? "https://updates.invalid/update/api").replace(/\/+$/, "")
+  const updateUrl = (process.env.ORBT_UPDATE_URL ?? "https://updates.invalid/update/api").replace(/\/+$/, "")
 
   return {
     artifactName: "orbt-desktop-${os}-${arch}.${ext}",
@@ -84,9 +84,9 @@ const getBase = (appId: string, channel: "dev" | "beta" | "prod"): Configuration
     // "ai.orbt.desktop.desktop".
     // https://developer.gnome.org/documentation/guidelines/maintainer/integrating.html
     // https://www.electron.build/docs/linux/
-    // Release builds take their version from OPENCODE_VERSION instead of rewriting package.json.
-    extraMetadata: process.env.OPENCODE_VERSION
-      ? { desktopName, version: process.env.OPENCODE_VERSION }
+    // Release builds take their version from ORBT_VERSION instead of rewriting package.json.
+    extraMetadata: process.env.ORBT_VERSION
+      ? { desktopName, version: process.env.ORBT_VERSION }
       : { desktopName },
     files: [
       "out/**/*",
@@ -121,7 +121,7 @@ const getBase = (appId: string, channel: "dev" | "beta" | "prod"): Configuration
     afterPack: async (context) => {
       const arch = Arch[context.arch]
 
-      // The --arm64 flag picks Electron while OPENCODE_TARGET picks the CLI and node-pty, so they can disagree.
+      // The --arm64 flag picks Electron while ORBT_TARGET picks the CLI and node-pty, so they can disagree.
       if (arch !== "x64" && arch !== "arm64") throw new Error(`Unsupported desktop architecture: ${arch}`)
 
       if (arch !== target.cpu) throw new Error(`Packaging ${arch} Electron with the ${target.target} CLI`)

@@ -291,7 +291,7 @@ export function DocsCodeGallery(props: { reference?: boolean }) {
           <strong>Tip</strong>
           <div>
             <p>Skip project instructions for one run.</p>
-            <Terminal lines={["$ OPENCODE_DISABLE_PROJECT_CONFIG=1 opencode"]} />
+            <Terminal lines={["$ ORBT_DISABLE_PROJECT_CONFIG=1 opencode"]} />
           </div>
         </aside>
       </Item>
@@ -662,7 +662,7 @@ jobs:
 
 const env = `# Loaded by your shell or CI, never committed
 ANTHROPIC_API_KEY=sk-ant-...
-OPENCODE_DISABLE_PROJECT_CONFIG=1`
+ORBT_DISABLE_PROJECT_CONFIG=1`
 
 const tree = `.opencode/
 ├── agents/

@@ -48,7 +48,7 @@ const client = yield* Orbt.make({ baseUrl: "https://opencode.example.com" }).pip
   Effect.provideService(
     HttpClient.HttpClient,
     HttpClient.mapRequest(httpClient, (request) =>
-      HttpClientRequest.setHeaders(request, { authorization: `Bearer ${process.env.OPENCODE_TOKEN}` }),
+      HttpClientRequest.setHeaders(request, { authorization: `Bearer ${process.env.ORBT_TOKEN}` }),
     ),
   ),
 )

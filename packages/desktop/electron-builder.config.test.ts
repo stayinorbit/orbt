@@ -19,27 +19,27 @@ const channels = [
 ] as const
 
 function load(channel: string, target?: string): Configuration {
-  const previous = process.env.OPENCODE_CHANNEL
-  const previousTarget = process.env.OPENCODE_TARGET
-  const previousUpdate = process.env.OPENCODE_UPDATE_URL
-  process.env.OPENCODE_CHANNEL = channel
+  const previous = process.env.ORBT_CHANNEL
+  const previousTarget = process.env.ORBT_TARGET
+  const previousUpdate = process.env.ORBT_UPDATE_URL
+  process.env.ORBT_CHANNEL = channel
   // Keep the default-feed assertions independent of the developer's environment.
-  delete process.env.OPENCODE_UPDATE_URL
+  delete process.env.ORBT_UPDATE_URL
 
-  if (target !== undefined) process.env.OPENCODE_TARGET = target
-  else delete process.env.OPENCODE_TARGET
+  if (target !== undefined) process.env.ORBT_TARGET = target
+  else delete process.env.ORBT_TARGET
 
   try {
     return getConfig()
   } finally {
-    delete process.env.OPENCODE_CHANNEL
-    delete process.env.OPENCODE_TARGET
+    delete process.env.ORBT_CHANNEL
+    delete process.env.ORBT_TARGET
 
-    if (previous !== undefined) process.env.OPENCODE_CHANNEL = previous
+    if (previous !== undefined) process.env.ORBT_CHANNEL = previous
 
-    if (previousTarget !== undefined) process.env.OPENCODE_TARGET = previousTarget
+    if (previousTarget !== undefined) process.env.ORBT_TARGET = previousTarget
 
-    if (previousUpdate !== undefined) process.env.OPENCODE_UPDATE_URL = previousUpdate
+    if (previousUpdate !== undefined) process.env.ORBT_UPDATE_URL = previousUpdate
   }
 }
 
@@ -56,7 +56,7 @@ test.each(channels)("channel identity for $channel", ({ channel, appId, feed }) 
   const config = load(channel)
   expect(config.appId).toBe(appId)
   // Every published channel updates from its own feed. The default is a placeholder, so a build
-  // without OPENCODE_UPDATE_URL can never update from upstream.
+  // without ORBT_UPDATE_URL can never update from upstream.
   expect(config.publish).toEqual({
     provider: "generic",
     url: `https://updates.invalid/update/api/${feed}/desktop/opencode/`,
@@ -86,11 +86,11 @@ test.each(channels)("channel identity for $channel", ({ channel, appId, feed }) 
   expect(config.deb?.fpm).not.toContain("--rpm-rpmbuild-define=_build_id_links none")
 })
 
-test("the update feed follows OPENCODE_UPDATE_URL", () => {
-  const previousChannel = process.env.OPENCODE_CHANNEL
-  const previousUpdate = process.env.OPENCODE_UPDATE_URL
-  process.env.OPENCODE_CHANNEL = "prod"
-  process.env.OPENCODE_UPDATE_URL = "https://downloads.example.com/updates/"
+test("the update feed follows ORBT_UPDATE_URL", () => {
+  const previousChannel = process.env.ORBT_CHANNEL
+  const previousUpdate = process.env.ORBT_UPDATE_URL
+  process.env.ORBT_CHANNEL = "prod"
+  process.env.ORBT_UPDATE_URL = "https://downloads.example.com/updates/"
 
   try {
     expect(getConfig().publish).toEqual({
@@ -99,12 +99,12 @@ test("the update feed follows OPENCODE_UPDATE_URL", () => {
       channel: "latest",
     })
   } finally {
-    delete process.env.OPENCODE_CHANNEL
+    delete process.env.ORBT_CHANNEL
 
-    if (previousChannel !== undefined) process.env.OPENCODE_CHANNEL = previousChannel
+    if (previousChannel !== undefined) process.env.ORBT_CHANNEL = previousChannel
 
-    if (previousUpdate === undefined) delete process.env.OPENCODE_UPDATE_URL
-    else process.env.OPENCODE_UPDATE_URL = previousUpdate
+    if (previousUpdate === undefined) delete process.env.ORBT_UPDATE_URL
+    else process.env.ORBT_UPDATE_URL = previousUpdate
   }
 })
 

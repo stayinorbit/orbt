@@ -147,12 +147,12 @@ export function DocsSamples(props: {
                 variant="terminal"
                 kind="terminal"
                 label="Terminal"
-                copy="$ OPENCODE_DISABLE_PROJECT_CONFIG=1 opencode"
+                copy="$ ORBT_DISABLE_PROJECT_CONFIG=1 opencode"
               >
                 <pre data-component="code-block">
                   <code>
                     <span data-token="prompt">$ </span>
-                    <span data-token="flag">OPENCODE_DISABLE_PROJECT_CONFIG=1</span>{" "}
+                    <span data-token="flag">ORBT_DISABLE_PROJECT_CONFIG=1</span>{" "}
                     <span data-token="command">opencode</span>
                   </code>
                 </pre>

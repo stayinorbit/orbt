@@ -122,8 +122,8 @@ opencode attach http://10.20.30.40:4096
 | <nobr><code>{"--continue"}</code></nobr> | `-c`  | Continue the last session                                                  |
 | <nobr><code>{"--session"}</code></nobr>  | `-s`  | Session ID to continue                                                     |
 | <nobr><code>{"--fork"}</code></nobr>     |       | Fork the session when continuing (use with `--continue` or `--session`)    |
-| <nobr><code>{"--password"}</code></nobr> | `-p`  | Basic auth password (defaults to `OPENCODE_SERVER_PASSWORD`)               |
-| <nobr><code>{"--username"}</code></nobr> | `-u`  | Basic auth username (defaults to `OPENCODE_SERVER_USERNAME` or `opencode`) |
+| <nobr><code>{"--password"}</code></nobr> | `-p`  | Basic auth password (defaults to `ORBT_SERVER_PASSWORD`)               |
+| <nobr><code>{"--username"}</code></nobr> | `-u`  | Basic auth username (defaults to `ORBT_SERVER_USERNAME` or `opencode`) |
 
 ---
 
@@ -384,8 +384,8 @@ opencode run --attach http://localhost:4096 "Explain async/await in JavaScript"
 | <nobr><code>{"--format"}</code></nobr>   |       | Format: default (formatted) or json (raw JSON events)                      |
 | <nobr><code>{"--title"}</code></nobr>    |       | Title for the session (uses truncated prompt if no value provided)         |
 | <nobr><code>{"--attach"}</code></nobr>   |       | Attach to a running opencode server (e.g., http://localhost:4096)          |
-| <nobr><code>{"--password"}</code></nobr> | `-p`  | Basic auth password (defaults to `OPENCODE_SERVER_PASSWORD`)               |
-| <nobr><code>{"--username"}</code></nobr> | `-u`  | Basic auth username (defaults to `OPENCODE_SERVER_USERNAME` or `opencode`) |
+| <nobr><code>{"--password"}</code></nobr> | `-p`  | Basic auth password (defaults to `ORBT_SERVER_PASSWORD`)               |
+| <nobr><code>{"--username"}</code></nobr> | `-u`  | Basic auth username (defaults to `ORBT_SERVER_USERNAME` or `opencode`) |
 | <nobr><code>{"--dir"}</code></nobr>      |       | Directory to run in, or path on the remote server when attaching           |
 | <nobr><code>{"--port"}</code></nobr>     |       | Port for the local server (defaults to random port)                        |
 | <nobr><code>{"--variant"}</code></nobr>  |       | Model variant (provider-specific reasoning effort)                         |
@@ -402,7 +402,7 @@ Start a headless Orbt server for API access. Check out the [server docs](/docs/s
 opencode serve
 ```
 
-This starts an HTTP server that provides API access to opencode functionality without the TUI interface. Set `OPENCODE_SERVER_PASSWORD` to enable HTTP basic auth (username defaults to `opencode`).
+This starts an HTTP server that provides API access to opencode functionality without the TUI interface. Set `ORBT_SERVER_PASSWORD` to enable HTTP basic auth (username defaults to `opencode`).
 
 #### Flags
 
@@ -512,7 +512,7 @@ Start a headless Orbt server with a web interface.
 opencode web
 ```
 
-This starts an HTTP server and opens a web browser to access Orbt through a web interface. Set `OPENCODE_SERVER_PASSWORD` to enable HTTP basic auth (username defaults to `opencode`).
+This starts an HTTP server and opens a web browser to access Orbt through a web interface. Set `ORBT_SERVER_PASSWORD` to enable HTTP basic auth (username defaults to `opencode`).
 
 #### Flags
 
@@ -750,44 +750,44 @@ Orbt can be configured using environment variables.
 
 | Variable                              | Type    | Description                                                                  |
 | ------------------------------------- | ------- | ---------------------------------------------------------------------------- |
-| `OPENCODE_GIT_BASH_PATH`              | string  | Path to Git Bash executable on Windows                                       |
-| `OPENCODE_CONFIG`                     | string  | Path to config file                                                          |
-| `OPENCODE_TUI_CONFIG`                 | string  | Path to TUI config file                                                      |
-| `OPENCODE_CONFIG_DIR`                 | string  | Path to config directory                                                     |
-| `OPENCODE_CONFIG_CONTENT`             | string  | Inline json config content                                                   |
-| `OPENCODE_DISABLE_AUTOUPDATE`         | boolean | Disable automatic update checks                                              |
-| `OPENCODE_DISABLE_PRUNE`              | boolean | Disable pruning of old data                                                  |
-| `OPENCODE_DISABLE_TERMINAL_TITLE`     | boolean | Disable automatic terminal title updates                                     |
-| `OPENCODE_PERMISSION`                 | string  | Inlined json permissions config                                              |
-| `OPENCODE_DISABLE_DEFAULT_PLUGINS`    | boolean | Disable default plugins                                                      |
-| `OPENCODE_DISABLE_LSP_DOWNLOAD`       | boolean | Disable automatic LSP server downloads                                       |
-| `OPENCODE_ENABLE_EXPERIMENTAL_MODELS` | boolean | Enable experimental models                                                   |
-| `OPENCODE_DISABLE_AUTOCOMPACT`        | boolean | Disable automatic context compaction                                         |
-| `OPENCODE_DISABLE_CLAUDE_CODE`        | boolean | Disable reading from `.claude` (prompt + skills)                             |
-| `OPENCODE_DISABLE_CLAUDE_CODE_PROMPT` | boolean | Disable reading `~/.claude/CLAUDE.md`                                        |
-| `OPENCODE_DISABLE_CLAUDE_CODE_SKILLS` | boolean | Disable loading `.claude/skills`                                             |
-| `OPENCODE_DISABLE_MODELS_FETCH`       | boolean | Disable fetching models from remote sources                                  |
-| `OPENCODE_DISABLE_MOUSE`              | boolean | Disable mouse capture in the TUI                                             |
-| `OPENCODE_FAKE_VCS`                   | string  | Fake VCS provider for testing purposes                                       |
-| `OPENCODE_CLIENT`                     | string  | Client identifier (defaults to `cli`)                                        |
-| `OPENCODE_ENABLE_EXA`                 | boolean | Enable Exa web search tools                                                  |
-| `OPENCODE_ENABLE_PARALLEL`            | boolean | Enable Parallel web search tools                                             |
-| `OPENCODE_SERVER_PASSWORD`            | string  | Enable basic auth for `serve`/`web`                                          |
-| `OPENCODE_SERVER_USERNAME`            | string  | Override basic auth username (default `opencode`)                            |
-| `OPENCODE_MODELS_URL`                 | string  | Custom URL for fetching models configuration                                 |
-| `OPENCODE_MODELS_PATH`                | string  | Load the model catalog from a local JSON file                                |
-| `OPENCODE_DB`                         | string  | Database path; relative paths resolve under the data directory               |
-| `OPENCODE_PURE`                       | boolean | Run without external plugins, like `--pure`                                  |
-| `OPENCODE_DISABLE_PROJECT_CONFIG`     | boolean | Disable project configuration and project instruction files                  |
-| `OPENCODE_DISABLE_EXTERNAL_SKILLS`    | boolean | Disable skill discovery in `.claude` and `.agents` directories               |
-| `OPENCODE_DISABLE_EMBEDDED_WEB_UI`    | boolean | Disable the bundled web UI and use the remote UI fallback                    |
-| `OPENCODE_DISABLE_FFF`                | boolean | Use ripgrep instead of the native file finder; enabled by default on Windows |
-| `OPENCODE_ENABLE_QUESTION_TOOL`       | boolean | Enable the question tool for clients other than the CLI, app, and desktop    |
-| `OPENCODE_ALWAYS_NOTIFY_UPDATE`       | boolean | Show update notifications even without a newer version                       |
-| `OPENCODE_SHOW_TTFD`                  | boolean | Show time-to-first-delta timing                                              |
-| `OPENCODE_LOG_LEVEL`                  | string  | Log level: `DEBUG`, `INFO`, `WARN`, or `ERROR`                               |
-| `OPENCODE_PRINT_LOGS`                 | string  | Set to `1` to also print logs to stderr                                      |
-| `OPENCODE_AUTO_HEAP_SNAPSHOT`         | boolean | Capture a heap snapshot when memory usage exceeds 2 GiB                      |
+| `ORBT_GIT_BASH_PATH`              | string  | Path to Git Bash executable on Windows                                       |
+| `ORBT_CONFIG`                     | string  | Path to config file                                                          |
+| `ORBT_TUI_CONFIG`                 | string  | Path to TUI config file                                                      |
+| `ORBT_CONFIG_DIR`                 | string  | Path to config directory                                                     |
+| `ORBT_CONFIG_CONTENT`             | string  | Inline json config content                                                   |
+| `ORBT_DISABLE_AUTOUPDATE`         | boolean | Disable automatic update checks                                              |
+| `ORBT_DISABLE_PRUNE`              | boolean | Disable pruning of old data                                                  |
+| `ORBT_DISABLE_TERMINAL_TITLE`     | boolean | Disable automatic terminal title updates                                     |
+| `ORBT_PERMISSION`                 | string  | Inlined json permissions config                                              |
+| `ORBT_DISABLE_DEFAULT_PLUGINS`    | boolean | Disable default plugins                                                      |
+| `ORBT_DISABLE_LSP_DOWNLOAD`       | boolean | Disable automatic LSP server downloads                                       |
+| `ORBT_ENABLE_EXPERIMENTAL_MODELS` | boolean | Enable experimental models                                                   |
+| `ORBT_DISABLE_AUTOCOMPACT`        | boolean | Disable automatic context compaction                                         |
+| `ORBT_DISABLE_CLAUDE_CODE`        | boolean | Disable reading from `.claude` (prompt + skills)                             |
+| `ORBT_DISABLE_CLAUDE_CODE_PROMPT` | boolean | Disable reading `~/.claude/CLAUDE.md`                                        |
+| `ORBT_DISABLE_CLAUDE_CODE_SKILLS` | boolean | Disable loading `.claude/skills`                                             |
+| `ORBT_DISABLE_MODELS_FETCH`       | boolean | Disable fetching models from remote sources                                  |
+| `ORBT_DISABLE_MOUSE`              | boolean | Disable mouse capture in the TUI                                             |
+| `ORBT_FAKE_VCS`                   | string  | Fake VCS provider for testing purposes                                       |
+| `ORBT_CLIENT`                     | string  | Client identifier (defaults to `cli`)                                        |
+| `ORBT_ENABLE_EXA`                 | boolean | Enable Exa web search tools                                                  |
+| `ORBT_ENABLE_PARALLEL`            | boolean | Enable Parallel web search tools                                             |
+| `ORBT_SERVER_PASSWORD`            | string  | Enable basic auth for `serve`/`web`                                          |
+| `ORBT_SERVER_USERNAME`            | string  | Override basic auth username (default `opencode`)                            |
+| `ORBT_MODELS_URL`                 | string  | Custom URL for fetching models configuration                                 |
+| `ORBT_MODELS_PATH`                | string  | Load the model catalog from a local JSON file                                |
+| `ORBT_DB`                         | string  | Database path; relative paths resolve under the data directory               |
+| `ORBT_PURE`                       | boolean | Run without external plugins, like `--pure`                                  |
+| `ORBT_DISABLE_PROJECT_CONFIG`     | boolean | Disable project configuration and project instruction files                  |
+| `ORBT_DISABLE_EXTERNAL_SKILLS`    | boolean | Disable skill discovery in `.claude` and `.agents` directories               |
+| `ORBT_DISABLE_EMBEDDED_WEB_UI`    | boolean | Disable the bundled web UI and use the remote UI fallback                    |
+| `ORBT_DISABLE_FFF`                | boolean | Use ripgrep instead of the native file finder; enabled by default on Windows |
+| `ORBT_ENABLE_QUESTION_TOOL`       | boolean | Enable the question tool for clients other than the CLI, app, and desktop    |
+| `ORBT_ALWAYS_NOTIFY_UPDATE`       | boolean | Show update notifications even without a newer version                       |
+| `ORBT_SHOW_TTFD`                  | boolean | Show time-to-first-delta timing                                              |
+| `ORBT_LOG_LEVEL`                  | string  | Log level: `DEBUG`, `INFO`, `WARN`, or `ERROR`                               |
+| `ORBT_PRINT_LOGS`                 | string  | Set to `1` to also print logs to stderr                                      |
+| `ORBT_AUTO_HEAP_SNAPSHOT`         | boolean | Capture a heap snapshot when memory usage exceeds 2 GiB                      |
 
 ---
 
@@ -797,22 +797,22 @@ These environment variables enable experimental features that may change or be r
 
 | Variable                                        | Type    | Description                             |
 | ----------------------------------------------- | ------- | --------------------------------------- |
-| `OPENCODE_EXPERIMENTAL`                         | boolean | Enable the experimental umbrella flag   |
-| `OPENCODE_EXPERIMENTAL_ICON_DISCOVERY`          | boolean | Enable icon discovery                   |
-| `OPENCODE_EXPERIMENTAL_DISABLE_COPY_ON_SELECT`  | boolean | Disable copy on select in TUI           |
-| `OPENCODE_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS` | number  | Default timeout for bash commands in ms |
-| `OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX`        | number  | Max output tokens for LLM responses     |
-| `OPENCODE_EXPERIMENTAL_FILEWATCHER`             | boolean | Enable file watcher for entire dir      |
-| `OPENCODE_EXPERIMENTAL_OXFMT`                   | boolean | Enable oxfmt formatter                  |
-| `OPENCODE_EXPERIMENTAL_LSP_TOOL`                | boolean | Enable experimental LSP tool            |
-| `OPENCODE_EXPERIMENTAL_DISABLE_FILEWATCHER`     | boolean | Disable file watcher                    |
-| `OPENCODE_EXPERIMENTAL_EXA`                     | boolean | Enable experimental Exa features        |
-| `OPENCODE_EXPERIMENTAL_LSP_TY`                  | boolean | Enable TY LSP for python files          |
-| `OPENCODE_EXPERIMENTAL_CODE_MODE`               | boolean | Enable code-mode tool execution         |
-| `OPENCODE_EXPERIMENTAL_WEBSOCKETS`              | boolean | Use WebSockets for OpenAI requests      |
-| `OPENCODE_EXPERIMENTAL_PLAN_MODE`               | boolean | Enable plan mode                        |
-| `OPENCODE_EXPERIMENTAL_BACKGROUND_SUBAGENTS`    | boolean | Enable background subagent tasks        |
-| `OPENCODE_EXPERIMENTAL_EVENT_SYSTEM`            | boolean | Enable experimental event system        |
-| `OPENCODE_EXPERIMENTAL_NATIVE_LLM`              | boolean | Enable native LLM request path          |
-| `OPENCODE_EXPERIMENTAL_PARALLEL`                | boolean | Enable parallel web search execution    |
-| `OPENCODE_EXPERIMENTAL_WORKSPACES`              | boolean | Enable workspace support                |
+| `ORBT_EXPERIMENTAL`                         | boolean | Enable the experimental umbrella flag   |
+| `ORBT_EXPERIMENTAL_ICON_DISCOVERY`          | boolean | Enable icon discovery                   |
+| `ORBT_EXPERIMENTAL_DISABLE_COPY_ON_SELECT`  | boolean | Disable copy on select in TUI           |
+| `ORBT_EXPERIMENTAL_BASH_DEFAULT_TIMEOUT_MS` | number  | Default timeout for bash commands in ms |
+| `ORBT_EXPERIMENTAL_OUTPUT_TOKEN_MAX`        | number  | Max output tokens for LLM responses     |
+| `ORBT_EXPERIMENTAL_FILEWATCHER`             | boolean | Enable file watcher for entire dir      |
+| `ORBT_EXPERIMENTAL_OXFMT`                   | boolean | Enable oxfmt formatter                  |
+| `ORBT_EXPERIMENTAL_LSP_TOOL`                | boolean | Enable experimental LSP tool            |
+| `ORBT_EXPERIMENTAL_DISABLE_FILEWATCHER`     | boolean | Disable file watcher                    |
+| `ORBT_EXPERIMENTAL_EXA`                     | boolean | Enable experimental Exa features        |
+| `ORBT_EXPERIMENTAL_LSP_TY`                  | boolean | Enable TY LSP for python files          |
+| `ORBT_EXPERIMENTAL_CODE_MODE`               | boolean | Enable code-mode tool execution         |
+| `ORBT_EXPERIMENTAL_WEBSOCKETS`              | boolean | Use WebSockets for OpenAI requests      |
+| `ORBT_EXPERIMENTAL_PLAN_MODE`               | boolean | Enable plan mode                        |
+| `ORBT_EXPERIMENTAL_BACKGROUND_SUBAGENTS`    | boolean | Enable background subagent tasks        |
+| `ORBT_EXPERIMENTAL_EVENT_SYSTEM`            | boolean | Enable experimental event system        |
+| `ORBT_EXPERIMENTAL_NATIVE_LLM`              | boolean | Enable native LLM request path          |
+| `ORBT_EXPERIMENTAL_PARALLEL`                | boolean | Enable parallel web search execution    |
+| `ORBT_EXPERIMENTAL_WORKSPACES`              | boolean | Enable workspace support                |

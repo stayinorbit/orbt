@@ -1,6 +1,6 @@
 interface ImportMetaEnv {
-  readonly OPENCODE_CHANNEL: string
-  readonly OPENCODE_VERSION?: string
+  readonly ORBT_CHANNEL: string
+  readonly ORBT_VERSION?: string
 }
 
 interface ImportMeta {

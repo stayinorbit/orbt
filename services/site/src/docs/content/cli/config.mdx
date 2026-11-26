@@ -38,10 +38,10 @@ Unknown settings are ignored. Keep `$schema` so your editor flags invalid values
 
 ## Inline config
 
-Set `OPENCODE_CLI_CONFIG_CONTENT` to apply CLI settings from inline JSON:
+Set `ORBT_CLI_CONFIG_CONTENT` to apply CLI settings from inline JSON:
 
 ```sh
-OPENCODE_CLI_CONFIG_CONTENT='{"tabs":{"mode":"off"}}' opencode
+ORBT_CLI_CONFIG_CONTENT='{"tabs":{"mode":"off"}}' opencode
 ```
 
 Orbt merges the inline settings over the global `cli.json`. Nested objects are merged, while arrays and scalar

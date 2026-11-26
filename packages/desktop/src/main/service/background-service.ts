@@ -59,7 +59,7 @@ const ensure = Effect.fn("BackgroundService.ensure")(function* (mode: Background
   const setup = yield* prepare(mode)
   // A packaged binary registers in under a second, but the dev source CLI transpiles and boots for
   // minutes on a cold Windows run. Give that build room to register instead of failing at 120 s.
-  const timeout = process.env.OPENCODE_DESKTOP_CLI_DEV ? 300_000 : undefined
+  const timeout = process.env.ORBT_DESKTOP_CLI_DEV ? 300_000 : undefined
 
   const run = (version = setup.version) =>
     setup.client.Service.ensure({
@@ -107,7 +107,7 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
   yield* Effect.logInfo("starting v2 background service")
   const path = yield* Path.Path
   const desktopCli = yield* DesktopCli.Service
-  const isolated = !app.isPackaged && process.env.OPENCODE_DESKTOP_ISOLATED_SERVER === "1"
+  const isolated = !app.isPackaged && process.env.ORBT_DESKTOP_ISOLATED_SERVER === "1"
   const cli = yield* desktopCli.resolve
   const version = serviceVersion({ channel: CHANNEL, isolated, mode, version: cli.version })
 
@@ -115,7 +115,7 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
   const client = yield* Effect.promise(() => import("@opencode/client/service"))
 
   const file =
-    process.env.OPENCODE_DESKTOP_SERVER_CHANNEL === "local"
+    process.env.ORBT_DESKTOP_SERVER_CHANNEL === "local"
       ? path.join(
           process.env.XDG_STATE_HOME ?? path.join(app.getPath("home"), ".local", "state"),
           "opencode",

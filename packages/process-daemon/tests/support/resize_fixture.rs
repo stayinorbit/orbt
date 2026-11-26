@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use nix::sys::termios::{SetArg, cfmakeraw, tcgetattr, tcsetattr};
 use opencode_pty::service::{CreatePty, TerminalId, TerminalService};
 
-const CHILD: &str = "OPENCODE_PTY_RESIZE_TEST_CHILD";
+const CHILD: &str = "ORBT_PTY_RESIZE_TEST_CHILD";
 
 pub struct ResizeFixture {
     pub service: TerminalService,

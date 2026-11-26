@@ -83,10 +83,10 @@ export async function createAcpFixture(
       const acp = spawnAcp({
         env: isolatedEnv(root, {
           USERPROFILE: root,
-          OPENCODE_CONFIG: undefined,
-          OPENCODE_CONFIG_CONTENT: undefined,
-          OPENCODE_DISABLE_AUTOUPDATE: "true",
-          OPENCODE_MODELS_PATH: models,
+          ORBT_CONFIG: undefined,
+          ORBT_CONFIG_CONTENT: undefined,
+          ORBT_DISABLE_AUTOUPDATE: "true",
+          ORBT_MODELS_PATH: models,
         }),
       })
       processes.add(acp)

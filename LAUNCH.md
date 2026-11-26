@@ -10,7 +10,7 @@ installer host.
 
 - The site's Download buttons read one base URL (`VITE_UPDATE_API_URL`) and append the channel,
   product and file name. The funnel's download events follow the same host.
-- The desktop app writes its update feed (`app-update.yml`) from `OPENCODE_UPDATE_URL`, one feed
+- The desktop app writes its update feed (`app-update.yml`) from `ORBT_UPDATE_URL`, one feed
   per channel. `electron-updater` reads it. Dev builds never check for updates, and the default
   feed is a reserved placeholder, so an unconfigured build cannot update from upstream.
 - Sentry is opt-in through `VITE_SENTRY_DSN` in the desktop app.
@@ -23,7 +23,7 @@ installer host.
 
 The updater replaces the installed app, never the repository. It does not run in development
 (`bun run dev:desktop` is unpackaged), and dev-channel builds never check for updates. Only a
-packaged beta or prod build reads a feed, and only from `OPENCODE_UPDATE_URL`.
+packaged beta or prod build reads a feed, and only from `ORBT_UPDATE_URL`.
 
 ## Configure
 
@@ -39,8 +39,8 @@ Copy the examples and fill them in. Never commit `.env`.
 | `SITE_HOST` | site | The domain the Worker is attached to |
 | `CLOUDFLARE_ACCOUNT_ID` | site | Your Cloudflare account id |
 | `VITE_FUNNEL_TRACKER_URL` | site | Leave default until Console is deployed |
-| `OPENCODE_CHANNEL` | desktop | `dev` while developing, `prod` for a release |
-| `OPENCODE_UPDATE_URL` | desktop | Your installer host; the placeholder until then |
+| `ORBT_CHANNEL` | desktop | `dev` while developing, `prod` for a release |
+| `ORBT_UPDATE_URL` | desktop | Your installer host; the placeholder until then |
 | `VITE_SENTRY_DSN` | desktop | Optional crash reporting |
 
 ## Installer host

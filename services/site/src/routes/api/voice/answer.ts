@@ -3,7 +3,7 @@ import { z } from "zod"
 import { matchAnswer, voiceAnswers, type VoiceLink } from "~/lib/voice-answers"
 import { voiceMode } from "~/component/site/voice/flag"
 
-// Answers a question for the voice assistant. With OPENCODE_API_KEY set (an Orbt Models key), a
+// Answers a question for the voice assistant. With ORBT_API_KEY set (an Orbt Models key), a
 // model answers from the site's own Markdown; otherwise, and whenever the model fails, the closest
 // curated answer does. Curated answers have pre-generated audio in public/voice.
 
@@ -15,7 +15,7 @@ export async function POST(event: APIEvent) {
   const parsed = body.safeParse(await event.request.json().catch(() => undefined))
   if (!parsed.success) return Response.json({ error: "Ask a question." }, { status: 400 })
   const curated = matchAnswer(parsed.data.question)
-  const key = process.env.OPENCODE_API_KEY
+  const key = process.env.ORBT_API_KEY
   const model = key
     ? await askModel(key, parsed.data.question, parsed.data.page, new URL(event.request.url).origin).catch(
         () => undefined,

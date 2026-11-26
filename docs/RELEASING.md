@@ -9,8 +9,8 @@ Fill these in before a release. Never commit `.env`.
 `packages/desktop/.env`:
 
 ```bash
-OPENCODE_CHANNEL=prod
-OPENCODE_UPDATE_URL=https://<your-host>/update/api
+ORBT_CHANNEL=prod
+ORBT_UPDATE_URL=https://<your-host>/update/api
 ```
 
 `services/site/.env`:
@@ -77,7 +77,7 @@ The metadata file is what `electron-updater` reads. On macOS and Linux electron-
 
 ## How the update works
 
-- The installed app reads its feed from `OPENCODE_UPDATE_URL` (written at pack time).
+- The installed app reads its feed from `ORBT_UPDATE_URL` (written at pack time).
 - It downloads the new installer and replaces the **installed app**.
 - It never touches your source folder or git repo.
 - Dev builds never check for updates.
@@ -100,5 +100,5 @@ the root domain only while `productionOwnsRoot` is true.
 
 ## While developing
 
-- Desktop: `OPENCODE_CHANNEL=dev`. No installer host needed. Updates are off.
+- Desktop: `ORBT_CHANNEL=dev`. No installer host needed. Updates are off.
 - Site: `bun run dev:site`. Set `VITE_UPDATE_API_URL` before deploying publicly.

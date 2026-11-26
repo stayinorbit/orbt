@@ -20,7 +20,7 @@ export const configure = (input: Config = {}) => {
     provider: id,
     providerMetadataKey: "opencode",
     endpoint: { baseURL: input.baseURL ?? baseURL },
-    auth: AuthOptions.bearer(input, "OPENCODE_API_KEY"),
+    auth: AuthOptions.bearer(input, "ORBT_API_KEY"),
     // Zen forwards TypeSafe's image opt-in header; text-only requests are unchanged with it.
     headers: { "TypeSafe-Danger-Zone-Images": "true", ...input.headers },
     http: input.http,

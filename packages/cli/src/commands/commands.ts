@@ -27,7 +27,7 @@ export const Server = GlobalFlag.Setting("server")({
 
 const ServerFlags = [Standalone, Server] as const
 
-declare const OPENCODE_CLI_NAME: string | undefined
+declare const ORBT_CLI_NAME: string | undefined
 
 const ServerParams = {
   standalone: Standalone.flag,
@@ -46,7 +46,7 @@ const PermissionParams = {
   ),
 }
 
-const Root = Spec.make(typeof OPENCODE_CLI_NAME === "string" ? OPENCODE_CLI_NAME : "orbt", {
+const Root = Spec.make(typeof ORBT_CLI_NAME === "string" ? ORBT_CLI_NAME : "orbt", {
   description: "Orbt command line interface",
   params: {
     ...ServerParams,

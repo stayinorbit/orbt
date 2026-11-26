@@ -50,9 +50,9 @@ export default defineConfig({
         reuseExistingServer: !built,
         timeout: 300_000,
         env: {
-          VITE_OPENCODE_TEST_FIXTURES: "1",
-          VITE_OPENCODE_SERVER_HOST: serverHost,
-          VITE_OPENCODE_SERVER_PORT: serverPort,
+          VITE_ORBT_TEST_FIXTURES: "1",
+          VITE_ORBT_SERVER_HOST: serverHost,
+          VITE_ORBT_SERVER_PORT: serverPort,
         },
       },
   use: {

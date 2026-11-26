@@ -66,7 +66,7 @@ By default, Plan:
 - Allows the `question` tool, so it can ask you clarifying questions.
 - Does not restrict the `bash` tool. Commands follow your [permission](/docs/permissions) config.
 
-With `OPENCODE_EXPERIMENTAL_PLAN_MODE` enabled, Plan saves its plan to `.opencode/plans/` for Git projects, or to the `plans/` directory under Orbt's data directory otherwise.
+With `ORBT_EXPERIMENTAL_PLAN_MODE` enabled, Plan saves its plan to `.opencode/plans/` for Git projects, or to the `plans/` directory under Orbt's data directory otherwise.
 
 Plan's defaults are applied before your top-level `permission` config, and the last matching rule wins. A global rule such as `"edit": "allow"` or `"*": "allow"` therefore also applies to Plan. To deny all file edits and require approval for its commands, set its permissions directly:
 

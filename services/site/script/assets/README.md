@@ -52,7 +52,7 @@ How it works:
 3. It writes a VHS tape that runs `opencode --standalone`, types the prompt and takes three `Screenshot`s: `home` (prompt typed), `permission` (diff and "Allow once"), and `done` (tests pass and summary). `Wait+Screen` reacts to the real UI, so there are no fixed sleeps for model output.
 4. It writes `manifest.json` and `opencode-terminal-screenshots.zip`.
 
-Requirements: `opencode` (or `OPENCODE_BIN=/path/to/build`), `vhs` 0.12+ (`brew install vhs`, which installs ttyd and uses headless Chrome), `bun`, `git` and `zip`. Font: `--font` / `CAPTURE_FONT` (default OpenTUI Mono, which must be installed; its OFL files are in anomalyco/opentui `packages/web/public/fonts`).
+Requirements: `opencode` (or `ORBT_BIN=/path/to/build`), `vhs` 0.12+ (`brew install vhs`, which installs ttyd and uses headless Chrome), `bun`, `git` and `zip`. Font: `--font` / `CAPTURE_FONT` (default OpenTUI Mono, which must be installed; its OFL files are in anomalyco/opentui `packages/web/public/fonts`).
 
 Output: `fresh-assets/` next to the checkout (override with `--out` or `FRESH_ASSETS_DIR`; not the temp folder, which a reboot wipes): 6 PNGs, 3200×2000, light and dark, manifest and zip. The /brand terminal pair is the `done` beat, copied to `public/brand/screenshots/opencode-terminal-{dark,light}.png` with 1600×1000 WebP previews (`cwebp -q 82 -m 6 -resize 1600 1000`), and `manifest.json` next to them feeds the "captured from" line.
 
@@ -66,15 +66,15 @@ orange dialogs. To capture from `dev`:
 
 ```sh
 git worktree add --detach ../tui-dev origin/dev && cd ../tui-dev && bun install
-cd packages/cli && OPENCODE_VERSION=<version in packages/cli/package.json> bun run script/build.ts --single --skip-install --skip-web-ui --outdir=<build dir>
+cd packages/cli && ORBT_VERSION=<version in packages/cli/package.json> bun run script/build.ts --single --skip-install --skip-web-ui --outdir=<build dir>
 cd <site checkout>/packages/console/app
-OPENCODE_BIN=<build dir>/cli-darwin-arm64/bin/opencode bun script/capture-assets.ts --surface terminal --surface terminal-film \
+ORBT_BIN=<build dir>/cli-darwin-arm64/bin/opencode bun script/capture-assets.ts --surface terminal --surface terminal-film \
   --experiment new-designs --theme opencode2 --out <out>
 ```
 
 - `--experiment <name>` (repeatable) writes `experimental: { <name>: true }` into the fixture's `cli.json`.
   `--theme` sets the theme; `opencode2` is the new-designs theme, offered only with that experiment on.
-- Set `OPENCODE_VERSION`, or the home screen shows `0.0.0-detached-<date>`.
+- Set `ORBT_VERSION`, or the home screen shows `0.0.0-detached-<date>`.
 - Each time the TUI on `dev` changes its look, capture again, copy the films to `product-videos/captures/terminal-film/`
   next to the checkout, and run the edits there (`cinematic/edits/*terminal*.json`, `press-terminal.json`). The new
   films keep the old beats within one frame, so the edits need no new timings. Then copy the outputs into
@@ -235,7 +235,7 @@ Show it under the Screenshots title on /brand, next to "Download all" on /press,
 
 ## 5. Requests for the product team
 
-1. **CLI: a capture mode.** An environment variable, for example `OPENCODE_CAPTURE=1`, that freezes `Date.now()` and run timings, hides the version in the corner (or makes it explicit), and skips first-run cards. Then the files are byte-stable and the manifest hash shows real UI changes.
+1. **CLI: a capture mode.** An environment variable, for example `ORBT_CAPTURE=1`, that freezes `Date.now()` and run timings, hides the version in the corner (or makes it explicit), and skips first-run cards. Then the files are byte-stable and the manifest hash shows real UI changes.
 2. **Desktop: launch flags** for user-data folder, theme mode and onboarding.
 3. **App: export the e2e mock server** as a fixture package.
 4. **iOS: a `ScreenshotTests` target** that uses a launch argument for the demo server URL.

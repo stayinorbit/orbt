@@ -3,8 +3,8 @@
 // at 2x, and writes a manifest (Orbt version, date, size and hash of each file) next to them.
 // See script/assets/README.md. Run from packages/console/app:
 //   bun script/capture-assets.ts [--out ../../../../fresh-assets] [--surface terminal] [--surface terminal-film]
-// Needs: opencode (or OPENCODE_BIN), vhs, bun, git, zip. Only the terminal surfaces are automated so far.
-// Track the TUI on dev: OPENCODE_BIN=<a build of origin/dev's packages/cli> (bun run script/build.ts
+// Needs: opencode (or ORBT_BIN), vhs, bun, git, zip. Only the terminal surfaces are automated so far.
+// Track the TUI on dev: ORBT_BIN=<a build of origin/dev's packages/cli> (bun run script/build.ts
 // --single), plus --experiment for any TUI design behind a flag there.
 // terminal-film records the same run as video at the product video sizes, with a fixed frame (no camera),
 // for the locked-off product video cuts (see product-videos/cinematic next to the checkout).
@@ -31,7 +31,7 @@ const args = parseArgs({
   },
 }).values
 const out = path.resolve(args.out)
-const opencode = process.env.OPENCODE_BIN ?? "opencode"
+const opencode = process.env.ORBT_BIN ?? "opencode"
 const modes = ["dark", "light"] as const
 
 // Logical window 1600x1000, rendered at 2x.
@@ -255,7 +255,7 @@ function isolatedEnv(home: string) {
     PS1: "$ ",
     TERM: "xterm-256color",
     COLORTERM: "truecolor",
-    OPENCODE_DISABLE_AUTOUPDATE: "1",
+    ORBT_DISABLE_AUTOUPDATE: "1",
     BASH_SILENCE_DEPRECATION_WARNING: "1",
     TZ: "UTC",
     LANG: "en_US.UTF-8",

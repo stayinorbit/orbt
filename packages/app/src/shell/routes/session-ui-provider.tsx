@@ -46,7 +46,7 @@ export function SessionUIProvider(
   const language = useLanguage()
   const settings = useSettings()
   const directory = () => props.directory
-  const releaseChannel = import.meta.env.VITE_OPENCODE_CHANNEL ?? "local"
+  const releaseChannel = import.meta.env.VITE_ORBT_CHANNEL ?? "local"
   const copyAlwaysVisible = releaseChannel === "dev" || releaseChannel === "local"
 
   const readImage = createMemo<ReadMarkdownImage>(() => {

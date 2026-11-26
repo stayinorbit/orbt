@@ -29,7 +29,7 @@ export const builtins = [
   Merman,
   Latex,
   // The storybook is a development tool; keep its route and palette commands out of
-  // normal launches and register it only for OPENCODE_STORY runs.
-  ...(process.env.OPENCODE_STORY ? [Storybook] : []),
+  // normal launches and register it only for ORBT_STORY runs.
+  ...(process.env.ORBT_STORY ? [Storybook] : []),
   DiffViewer,
 ]

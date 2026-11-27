@@ -2,7 +2,7 @@ export * as ConsoleAccess from "./console-access.js"
 
 import type { Credential } from "./credential.js"
 
-export const defaultServer = ""
+export const defaultServer = process.env.ORBT_CONSOLE_URL ?? "https://opencode.ai/console"
 
 
 /** The OpenCode Console a credential signed in to. */

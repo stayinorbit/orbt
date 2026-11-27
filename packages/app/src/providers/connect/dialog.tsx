@@ -644,6 +644,12 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
                   <StepActions>
                     <Button
                       variant="ghost"
+                      onClick={() => platform.openExternal(import.meta.env.VITE_ORBT_CONSOLE_URL ?? "https://opencode.ai/console")}
+                    >
+                      OpenCode account (optional)
+                    </Button>
+                    <Button
+                      variant="ghost"
                       disabled={step().opening}
                       aria-busy={step().opening}
                       onClick={() => send({ type: "external.open" })}

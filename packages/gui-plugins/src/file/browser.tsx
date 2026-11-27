@@ -5,6 +5,7 @@ import {
   For,
   Match,
   onCleanup,
+  onMount,
   Show,
   Switch,
   untrack,
@@ -76,7 +77,9 @@ export function SessionFileBrowserTab(props: {
   const sidebarOpened = () => props.placeholder || props.state.opened()
 
   // Open the file tree as soon as a folder is loaded, so the sidebar is visible without opening a file first.
-  if (!props.mobile && !props.placeholder && !props.state.opened()) props.state.toggle()
+  onMount(() => {
+    if (!props.mobile && !props.placeholder && !props.state.opened()) props.state.toggle()
+  })
 
   const query = createMemo(() => filter().trim())
 

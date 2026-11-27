@@ -80,7 +80,7 @@ export function getProjectAvatarSource(id?: string, icon?: { color?: string; url
 
   if (icon?.color) return undefined
 
-  if (id && ORBT_PROJECT_IDS.has(id)) return "https://opencode.ai/favicon.svg"
+  if (id && ORBT_PROJECT_IDS.has(id)) return ""
 
   return icon?.url
 }

@@ -1,7 +1,7 @@
 const token = "dummy-wellknown-token"
 const port = Number(process.env.PORT ?? 8787)
 const config = {
-  $schema: "https://opencode.ai/config.json",
+  $schema: "", // TODO: set to orbt config schema URL
   share: "manual",
   model: "example-primary/example-chat",
   enabled_providers: ["example-primary", "example-secondary"],

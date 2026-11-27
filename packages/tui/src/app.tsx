@@ -1250,7 +1250,7 @@ function App() {
         name: "docs.open",
         title: "Open docs",
         run: () => {
-          openUrl("https://opencode.ai/docs").catch(() => {})
+          openUrl("").catch(() => {})
           dialog.clear()
         },
         category: "System",

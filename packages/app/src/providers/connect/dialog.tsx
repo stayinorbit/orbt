@@ -1318,11 +1318,6 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
           </p>
         </div>
         <StepActions>
-          <Show when={!input.body.catalogPending}>
-            <Button variant="ghost" onClick={() => platform.openExternal("https://opencode.ai/console")}>
-              {language.t("provider.connect.console.openAgain")}
-            </Button>
-          </Show>
           <Button
             variant="submit"
             disabled={input.body.refreshing}

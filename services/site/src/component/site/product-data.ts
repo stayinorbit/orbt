@@ -134,14 +134,7 @@ export const mobileStores = [
     /** A TestFlight beta: links open in a new tab and carry the TestFlight badge. */
     beta: true,
   },
-  {
-    platform: "Android",
-    label: "Google Play",
-    device: "Android",
-    href: "https://play.google.com/store/apps/details?id=ai.opencode.mobilecode",
-    soon: androidSoon,
-    beta: false,
-  },
+  
 ] as const
 
 /**

@@ -59,7 +59,6 @@ const APPLE_APP_SITE_ASSOCIATION = JSON.stringify({
   applinks: {
     details: [
       {
-        appIDs: ["5NZ4Q7NXJ4.ai.opencode.mobilecode"],
         components: [{ "/": "/pair", comment: "pairing links, payload in the fragment" }, { "/": "/pair/*" }],
       },
     ],

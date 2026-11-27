@@ -9,14 +9,14 @@ export const CHANNEL: Channel = raw === "local" || raw === "dev" || raw === "bet
 export const VERSION = app.isPackaged ? app.getVersion() : (process.env.ORBT_VERSION ?? app.getVersion())
 
 const appNames = {
-  dev: "OpenCode Dev",
-  beta: "OpenCode Beta",
+  dev: "Orbt Dev",
+  beta: "Orbt Beta",
   prod: "Orbt",
 } satisfies Partial<Record<Channel, string>>
 
 const appIDs = {
-  dev: "ai.opencode.desktop.dev",
-  beta: "ai.opencode.desktop.beta",
+  dev: "ai.orbt.desktop.dev",
+  beta: "ai.orbt.desktop.beta",
   prod: "ai.orbt.desktop",
 } satisfies Partial<Record<Channel, string>>
 

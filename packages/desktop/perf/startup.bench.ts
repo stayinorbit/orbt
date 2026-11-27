@@ -65,7 +65,7 @@ export default bench({
       unset: ["ORBT_*", "OTEL_*", "SENTRY_*"],
       env: {
         ORBT_CONFIG_DIR: "{home}/config",
-        ORBT_DB: "{home}/data/opencode.db",
+        ORBT_DB: "{home}/data/orbt.db",
         ORBT_TEST_HOME: "{home}/home",
         ORBT_TEST_ONBOARDING: "0",
         ORBT_DESKTOP_TEST_ROOT: "{home}",
@@ -128,10 +128,10 @@ export default bench({
           for (const dir of ["data", "config", "cache", "state", "desktop", "session", "home"])
             mkdirSync(join(root, dir), { recursive: true })
           writeFileSync(
-            join(root, "desktop", "opencode.settings"),
+            join(root, "desktop", "orbt.settings"),
             JSON.stringify({ firstLaunchOnboardingComplete: true }),
           )
-          writeFileSync(join(root, "desktop", "opencode.global.dat"), JSON.stringify({ language: '{"locale":"en"}' }))
+          writeFileSync(join(root, "desktop", "orbt.global.dat"), JSON.stringify({ language: '{"locale":"en"}' }))
           devHome = root
         },
       },
@@ -141,7 +141,7 @@ export default bench({
   // that holds its registration.
   async teardown() {
     if (!devHome) return
-    await Service.stop({ file: join(devHome, "desktop", "opencode", "service-local.json") })
+    await Service.stop({ file: join(devHome, "desktop", "orbt", "service-local.json") })
     devHome = undefined
   },
 })
@@ -153,12 +153,12 @@ function skipOnboarding(ctx: LaunchContext<unknown>) {
   const name = basename(ctx.exe!, ".exe")
 
   const id = /beta/i.test(name)
-    ? "ai.opencode.desktop.beta"
+    ? "ai.orbt.desktop.beta"
     : /dev/i.test(name)
-      ? "ai.opencode.desktop.dev"
-      : "ai.opencode.desktop"
+      ? "ai.orbt.desktop.dev"
+      : "ai.orbt.desktop"
 
-  const file = join(ctx.home!, "AppData", "Roaming", id, "opencode.settings")
+  const file = join(ctx.home!, "AppData", "Roaming", id, "orbt.settings")
   const settings = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {}
 
   if (settings.firstLaunchOnboardingComplete) return
@@ -172,14 +172,14 @@ function skipOnboarding(ctx: LaunchContext<unknown>) {
 const services = new Map<string, number>()
 
 async function warmService(ctx: LaunchContext<unknown>) {
-  const registration = join(ctx.home!, ".local", "state", "opencode", "service.json")
+  const registration = join(ctx.home!, ".local", "state", "orbt", "service.json")
 
   if (await answers(registration)) return
 
   const resources =
     process.platform === "darwin" ? join(dirname(ctx.exe!), "..", "Resources") : join(dirname(ctx.exe!), "resources")
 
-  const cli = join(resources, process.platform === "win32" ? "opencode-cli.exe" : "opencode-cli")
+  const cli = join(resources, process.platform === "win32" ? "orbt-cli.exe" : "orbt-cli")
   const child = spawn(cli, ["serve", "--service"], { env: ctx.env!, detached: true, stdio: "ignore" })
   child.unref()
 

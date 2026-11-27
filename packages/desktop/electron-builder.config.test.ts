@@ -59,7 +59,7 @@ test.each(channels)("channel identity for $channel", ({ channel, appId, feed }) 
   // without ORBT_UPDATE_URL can never update from upstream.
   expect(config.publish).toEqual({
     provider: "generic",
-    url: `https://updates.invalid/update/api/${feed}/desktop/opencode/`,
+    url: `https://updates.invalid/update/api/${feed}/desktop/orbt/`,
     channel: "latest",
   })
   expect(config.extraMetadata?.desktopName).toBe(`${appId}.desktop`)
@@ -95,7 +95,7 @@ test("the update feed follows ORBT_UPDATE_URL", () => {
   try {
     expect(getConfig().publish).toEqual({
       provider: "generic",
-      url: "https://downloads.example.com/updates/latest/desktop/opencode/",
+      url: "https://downloads.example.com/updates/latest/desktop/orbt/",
       channel: "latest",
     })
   } finally {
@@ -152,9 +152,9 @@ test("shared packaging defaults", async () => {
   const include = path.join(import.meta.dirname, "resources/windows/installer.nsh")
   expect(config.nsis?.include).toBe(include)
   expect(await Bun.file(include).exists()).toBe(true)
-  expect(config.files).toContain("!resources/opencode-cli*")
+  expect(config.files).toContain("!resources/orbt-cli*")
   expect(config.extraResources).toEqual([
-    { from: "resources/", to: "", filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"] },
+    { from: "resources/", to: "", filter: ["orbt-cli", "orbt-cli.exe", "orbt-cli.version"] },
   ])
 })
 

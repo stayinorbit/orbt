@@ -118,7 +118,7 @@ const prepare = Effect.fn("BackgroundService.prepare")(function* (mode: Backgrou
     process.env.ORBT_DESKTOP_SERVER_CHANNEL === "local"
       ? path.join(
           process.env.XDG_STATE_HOME ?? path.join(app.getPath("home"), ".local", "state"),
-          "opencode",
+          "orbt",
           "service-local.json",
         )
       : undefined

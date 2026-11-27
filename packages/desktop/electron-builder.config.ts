@@ -72,7 +72,7 @@ const getBase = (appId: string, channel: "dev" | "beta" | "prod"): Configuration
     artifactName: "orbt-desktop-${os}-${arch}.${ext}",
     publish: {
       provider: "generic",
-      url: `${updateUrl}/${feed}/desktop/opencode/`,
+      url: `${updateUrl}/${feed}/desktop/orbt/`,
       channel: "latest",
     },
     directories: {
@@ -91,7 +91,7 @@ const getBase = (appId: string, channel: "dev" | "beta" | "prod"): Configuration
     files: [
       "out/**/*",
       "resources/**/*",
-      "!resources/opencode-cli*",
+      "!resources/orbt-cli*",
       // Keep only the target platform's node-pty prebuild when cross-packaging with --cpu=*.
       ...CLI_BINARIES.filter((item) => item.os !== target.os || item.cpu !== target.cpu).map(
         (item) => `!**/node_modules/@lydell/node-pty-${item.os}-${item.cpu}{,/**/*}`,
@@ -115,7 +115,7 @@ const getBase = (appId: string, channel: "dev" | "beta" | "prod"): Configuration
       {
         from: "resources/",
         to: "",
-        filter: ["opencode-cli", "opencode-cli.exe", "opencode-cli.version"],
+        filter: ["orbt-cli", "orbt-cli.exe", "orbt-cli.version"],
       },
     ],
     afterPack: async (context) => {
@@ -126,13 +126,13 @@ const getBase = (appId: string, channel: "dev" | "beta" | "prod"): Configuration
 
       if (arch !== target.cpu) throw new Error(`Packaging ${arch} Electron with the ${target.target} CLI`)
       const resources = context.packager.getResourcesDir(context.appOutDir)
-      const cli = path.join(resources, context.electronPlatformName === "win32" ? "opencode-cli.exe" : "opencode-cli")
+      const cli = path.join(resources, context.electronPlatformName === "win32" ? "orbt-cli.exe" : "orbt-cli")
 
       const file = await stat(cli)
 
       if (!file.isFile() || file.size === 0) throw new Error(`Bundled CLI must be a non-empty file: ${cli}`)
       await NativeArch.verify(cli, arch)
-      const version = path.join(path.dirname(cli), "opencode-cli.version")
+      const version = path.join(path.dirname(cli), "orbt-cli.version")
 
       if ((await stat(version)).size === 0) throw new Error(`Bundled CLI version must be a non-empty file: ${version}`)
 
@@ -184,7 +184,7 @@ const getBase = (appId: string, channel: "dev" | "beta" | "prod"): Configuration
     },
     protocols: {
       name: "Orbt",
-      schemes: ["orbt", "opencode"],
+      schemes: ["orbt"],
     },
     win: {
       icon: `resources/icons/icon.ico`,
@@ -242,7 +242,7 @@ export function getConfig() {
         ...base,
         appId,
         productName: "Orbt Beta",
-        protocols: { name: "Orbt Beta", schemes: ["orbt", "opencode"] },
+        protocols: { name: "Orbt Beta", schemes: ["orbt"] },
         deb: { fpm: [...previewCompressionFpm("deb"), metainfoFpm(appId)] },
         rpm: {
           packageName: "orbt-beta",
@@ -256,7 +256,7 @@ export function getConfig() {
         ...base,
         appId,
         productName: "Orbt",
-        protocols: { name: "Orbt", schemes: ["orbt", "opencode"] },
+        protocols: { name: "Orbt", schemes: ["orbt"] },
         // An Icon Composer package compiles to Assets.car, which macOS 26 and later draw the app icon from
         // (Dock, Finder, system dialogs and the system icon styles). Older macOS keeps using the ICNS.
         mac: { ...base.mac, icon: "resources/icons/icon.icon" },

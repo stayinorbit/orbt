@@ -25,8 +25,8 @@ html, body {
 
 .oi-page {
   min-height: 100vh;
-  background: #000;
-  color: #fff;
+  background: var(--black);
+  color: var(--white);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   display: flex;
   flex-direction: column;
@@ -130,7 +130,7 @@ html, body {
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 0.82;
-  color: #fff;
+  color: var(--white);
   text-transform: uppercase;
   user-select: none;
   overflow: hidden;
@@ -146,7 +146,7 @@ html, body {
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 0.82;
-  color: #fff;
+  color: var(--white);
   text-transform: uppercase;
   user-select: none;
   position: relative;
@@ -169,7 +169,7 @@ html, body {
   font-size: clamp(0.95rem, 1.8vw, 1.25rem);
   font-weight: 500;
   letter-spacing: 0.06em;
-  color: #fff;
+  color: var(--white);
   margin-bottom: 0.4rem;
 }
 
@@ -198,10 +198,10 @@ html, body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.95rem 2.6rem;
-  border: 1.5px solid #fff;
+  border: 1.5px solid var(--white);
   border-radius: 9999px;
   background: transparent;
-  color: #fff;
+  color: var(--white);
   font-size: 0.84rem;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -213,8 +213,8 @@ html, body {
 }
 
 .oi-btn-download:hover {
-  background: #fff;
-  color: #000;
+  background: var(--white);
+  color: var(--black);
   box-shadow: 0 0 32px rgba(255, 255, 255, 0.3);
   transform: translateY(-1px);
 }
@@ -250,7 +250,7 @@ html, body {
 }
 
 .oi-other-platforms a:hover {
-  color: #fff;
+  color: var(--white);
   border-color: rgba(255, 255, 255, 0.65);
   background: rgba(255, 255, 255, 0.07);
 }
@@ -259,7 +259,7 @@ html, body {
 .oi-section {
   padding: 6.5rem 2rem;
   position: relative;
-  background: #000;
+  background: var(--black);
 }
 
 .oi-section-inner {
@@ -285,7 +285,7 @@ html, body {
   font-size: clamp(1.85rem, 3.5vw, 2.75rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #fff;
+  color: var(--white);
   line-height: 1.15;
 }
 
@@ -339,7 +339,7 @@ html, body {
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1;
-  color: #fff;
+  color: var(--white);
 }
 
 .oi-stat-text {
@@ -402,7 +402,7 @@ html, body {
   font-size: 1.02rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--white);
   margin-bottom: 0.55rem;
 }
 
@@ -433,9 +433,9 @@ html, body {
 }
 
 .oi-cycle-step--active {
-  background: #fff;
-  border-color: #fff;
-  color: #000;
+  background: var(--white);
+  border-color: var(--white);
+  color: var(--black);
 }
 
 .oi-cycle-arrow {
@@ -486,8 +486,8 @@ html, body {
 }
 
 .oi-badge--active {
-  background: #fff;
-  color: #000;
+  background: var(--white);
+  color: var(--black);
 }
 
 .oi-card-category {
@@ -501,7 +501,7 @@ html, body {
   font-size: 1.3rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--white);
   margin-bottom: 0.75rem;
 }
 
@@ -517,7 +517,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  background: #000;
+  background: var(--black);
   padding: 0.85rem 1.15rem;
   border-radius: 6px;
   font-size: 0.76rem;
@@ -529,7 +529,7 @@ html, body {
 }
 
 .oi-node--active {
-  color: #fff;
+  color: var(--white);
   font-weight: bold;
 }
 
@@ -542,14 +542,14 @@ html, body {
 }
 
 .oi-history-dot.active {
-  color: #fff;
+  color: var(--white);
   font-weight: bold;
 }
 
 .oi-revert-tag {
   margin-left: auto;
   font-size: 0.65rem;
-  color: #fff;
+  color: var(--white);
   background: rgba(255, 255, 255, 0.12);
   padding: 0.2rem 0.5rem;
   border-radius: 3px;
@@ -572,7 +572,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 1rem;
-  background: #000;
+  background: var(--black);
   padding: 0.85rem 1.15rem;
   border-radius: 6px;
 }
@@ -586,7 +586,7 @@ html, body {
 
 .oi-bar {
   width: 3px;
-  background: #fff;
+  background: var(--white);
   border-radius: 1px;
   animation: equalize 1.2s infinite ease-in-out alternate;
 }
@@ -623,7 +623,7 @@ html, body {
   font-size: 2.2rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #fff;
+  color: var(--white);
   margin-bottom: 0.85rem;
 }
 
@@ -645,8 +645,8 @@ html, body {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #000;
-  background: #fff;
+  color: var(--black);
+  background: var(--white);
   padding: 0.85rem 1.85rem;
   border-radius: 9999px;
   text-decoration: none;
@@ -662,7 +662,7 @@ html, body {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--white);
   border: 1px solid rgba(255, 255, 255, 0.25);
   padding: 0.85rem 1.85rem;
   border-radius: 9999px;
@@ -671,12 +671,12 @@ html, body {
 }
 
 .oi-btn-secondary:hover {
-  border-color: #fff;
+  border-color: var(--white);
 }
 
 /* IDE Mockup */
 .oi-ide-mockup {
-  background: #000;
+  background: var(--black);
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
@@ -716,7 +716,7 @@ html, body {
 }
 
 .oi-ide-icon {
-  color: #fff;
+  color: var(--white);
   margin-right: 0.35rem;
 }
 
@@ -726,7 +726,7 @@ html, body {
 }
 
 .oi-ide-success {
-  color: #fff;
+  color: var(--white);
   font-weight: 600;
   margin-top: 0.5rem;
   padding-left: 1.25rem;
@@ -735,7 +735,7 @@ html, body {
 /* ─── FOOTER ─── */
 .oi-footer-full {
   padding: 5rem 2rem 3rem;
-  background: #000;
+  background: var(--black);
 }
 
 .oi-footer-inner {
@@ -761,7 +761,7 @@ html, body {
   font-size: 1.15rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  color: #fff;
+  color: var(--white);
   text-decoration: none;
   margin-bottom: 0.85rem;
 }
@@ -793,7 +793,7 @@ html, body {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--white);
   margin-bottom: 0.35rem;
 }
 
@@ -805,7 +805,7 @@ html, body {
 }
 
 .oi-footer-col a:hover {
-  color: #fff;
+  color: var(--white);
 }
 
 .oi-footer-soon {

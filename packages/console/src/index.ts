@@ -846,7 +846,7 @@ export function serve() {
     maxRequestBodySize: config.limits.bodies,
     fetch: handler,
   })
-  console.log(`Orbt Console running at http://${server.hostname}:${server.port}${config.base || "/"}`)
+  console.log(`OpenCode Console running at http://${server.hostname}:${server.port}${config.base || "/"}`)
   console.log(`Data directory: ${config.data}`)
   return server
 }

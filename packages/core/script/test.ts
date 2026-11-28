@@ -27,7 +27,7 @@ const environment = {
   XDG_DATA_HOME: path.join(home, ".local", "share"),
   XDG_CACHE_HOME: path.join(home, ".cache"),
   XDG_STATE_HOME: path.join(home, ".local", "state"),
-  ORBT_CONFIG_DIR: path.join(home, ".config", "opencode"),
+  ORBT_CONFIG_DIR: path.join(home, ".config", "orbt"),
   ORBT_CONFIG: undefined,
   ORBT_CONFIG_CONTENT: undefined,
   TMPDIR: temporary,

@@ -376,7 +376,7 @@ function shell(input: {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(input.title)} · Orbt Console</title>
+<title>${escapeHtml(input.title)} · OpenCode Console</title>
 <style>${css}</style>
 </head>
 <body>
@@ -427,7 +427,7 @@ export function authShell(body: string, title: string): string {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)} · Orbt Console</title>
+<title>${escapeHtml(title)} · OpenCode Console</title>
 <style>${css}</style>
 </head>
 <body>
@@ -644,7 +644,7 @@ export function overviewPage(input: {
 
       <section class="card">
         <div class="card-head"><div class="title"><h2>Connect a client</h2><span>One command per machine</span></div><a class="btn link" href="${u("/tokens")}">Tokens</a></div>
-        <pre class="code"><span class="accent">orbt console sync</span> --url ${escapeHtml(base || "http://127.0.0.1:4098")} --token orbt_c_… --days 30</pre>
+        <pre class="code"><span class="accent">OpenCode Console sync</span> --url ${escapeHtml(base || "http://127.0.0.1:4098")} --token orbt_c_… --days 30</pre>
         <p class="hint" style="margin-top:9px">Sync reads the same server the desktop app, TUI and CLI share, so every surface is covered by one command. ${topModel ? `Top model in range: <b style="color:var(--text-weak)">${escapeHtml(topModel.providerID)}/${escapeHtml(topModel.modelID)}</b>.` : ""}</p>
       </section>
     `,
@@ -681,7 +681,7 @@ export function usagePage(input: {
           )
           .join("")}</tbody>
       </table>`
-    : empty("No entries in this view", "Widen the window or clear the filters. Entries arrive from `orbt console sync`.")
+    : empty("No entries in this view", "Widen the window or clear the filters. Entries arrive from `OpenCode Console sync`.")
 
   const filters = `<form class="row" method="get" action="${u("/usage")}" style="gap:8px">
     <select class="input" name="days" style="width:auto" aria-label="Window">
@@ -1006,7 +1006,7 @@ export function tokensPage(input: {
           })
           .join("")}</tbody>
       </table>`
-    : empty("No tokens", "Create an ingest token, then run `orbt console sync` with it on any machine.")
+    : empty("No tokens", "Create an ingest token, then run `OpenCode Console sync` with it on any machine.")
 
   return shell({
     member: input.member,
@@ -1040,7 +1040,7 @@ export function tokensPage(input: {
           </div>
           <div class="card">
             <div class="card-head"><div class="title"><h2>Sync from a client</h2><span>Desktop, TUI and CLI share one server</span></div></div>
-            <pre class="code"><span class="accent">orbt console sync</span> \\
+            <pre class="code"><span class="accent">OpenCode Console sync</span> \\
   --url ${escapeHtml(base || "http://127.0.0.1:4098")} \\
   --token orbt_c_… \\
   --days 30</pre>
@@ -1117,7 +1117,7 @@ export function settingsPage(input: {
 export function errorPage(input: { message: string; status: number }): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${input.status} · Orbt Console</title><style>${css}</style></head>
+<title>${input.status} · OpenCode Console</title><style>${css}</style></head>
 <body><main class="auth"><div class="auth-card">
   <div class="auth-brand">${mark}<span class="word">ORBT <em>CONSOLE</em></span></div>
   <h1>${input.status}</h1>

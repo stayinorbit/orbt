@@ -362,7 +362,7 @@ const Root = Spec.make(typeof ORBT_CLI_NAME === "string" ? ORBT_CLI_NAME : "orbt
       },
     }),
     Spec.make("console", {
-      description: "Sync usage to an Orbt Console workspace",
+      description: "Sync usage to an OpenCode Console workspace",
       commands: [
         Spec.make("sync", {
           description: "Send recent model spend from the running server to Console",

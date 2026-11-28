@@ -646,7 +646,7 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
                       variant="ghost"
                       onClick={() => platform.openExternal(import.meta.env.VITE_ORBT_CONSOLE_URL ?? "https://opencode.ai/console")}
                     >
-                      OpenCode account (optional)
+                      Orbt account (optional)
                     </Button>
                     <Button
                       variant="ghost"
@@ -1324,6 +1324,16 @@ function ProviderSteps(props: { provider: string; controller: ProviderDialogCont
           </p>
         </div>
         <StepActions>
+          <Show when={!input.body.catalogPending}>
+            <Button
+              variant="ghost"
+              onClick={() =>
+                platform.openExternal(import.meta.env.VITE_ORBT_CONSOLE_URL ?? "https://opencode.ai/console")
+              }
+            >
+              {language.t("provider.connect.console.openAgain")}
+            </Button>
+          </Show>
           <Button
             variant="submit"
             disabled={input.body.refreshing}

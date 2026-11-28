@@ -256,7 +256,7 @@ test("SIGHUP clears title and disposes scoped resources once", async () => {
   })
   const setTitle = setup.renderer.setTerminalTitle.bind(setup.renderer)
   setup.renderer.setTerminalTitle = (title) => {
-    if (title === "OpenCode") started()
+    if (title === "Orbt") started()
     setTitle(title)
   }
   const listeners = new Set(process.listeners("SIGHUP"))
@@ -304,8 +304,8 @@ test("session lifecycle updates the terminal title and prints the epilogue after
   })
   const setTitle = setup.renderer.setTerminalTitle.bind(setup.renderer)
   setup.renderer.setTerminalTitle = (title) => {
-    if (title === "OC | Demo session") initialTitle()
-    if (title === "OC | Renamed session") renamedTitle()
+    if (title === "ORBT | Demo session") initialTitle()
+    if (title === "ORBT | Renamed session") renamedTitle()
     setTitle(title)
   }
   const events = createEventStream()
@@ -369,7 +369,7 @@ test("session lifecycle updates the terminal title and prints the epilogue after
     await task
 
     expect(stdout).toContain("Renamed session")
-    expect(stdout).toContain("opencode -s dummy")
+    expect(stdout).toContain("orbt -s dummy")
     expect(promptRequests).toBe(0)
   } finally {
     process.stdout.write = originalWrite
@@ -387,7 +387,7 @@ test("session title generated while an untitled session is loading remains visib
   const generatedTitle = Promise.withResolvers<void>()
   setup.renderer.setTerminalTitle = (title) => {
     titles.push(title)
-    if (title === "OC | Generated title") generatedTitle.resolve()
+    if (title === "ORBT | Generated title") generatedTitle.resolve()
     setTitle(title)
   }
   const sessionRequested = Promise.withResolvers<void>()
@@ -455,9 +455,9 @@ test("session title generated while an untitled session is loading remains visib
     ])
     await Bun.sleep(20)
 
-    const generated = titles.lastIndexOf("OC | Generated title")
+    const generated = titles.lastIndexOf("ORBT | Generated title")
     expect(generated).toBeGreaterThan(-1)
-    expect(titles.slice(generated + 1)).not.toContain("OpenCode")
+    expect(titles.slice(generated + 1)).not.toContain("Orbt")
     setup.renderer.destroy()
     await task
   } finally {
@@ -1896,7 +1896,7 @@ test("free usage limit offers OpenCode Go once per 24h, transitions Subscribe to
   using openSpy = spyOn(Open, "openUrl").mockResolvedValue(undefined as never)
   await setup.waitForFrame((frame) => frame.includes("Free limit reached"))
   const upsell = setup.captureCharFrame()
-  expect(upsell).toContain("OpenCode Go gives you reliable access")
+  expect(upsell).toContain("Orbt Go gives you reliable access")
   expect(upsell).toContain("▀▀▀▀ ▀▀▀▀")
   expect(upsell).toContain("opencode.ai/go")
   expect(upsell).toContain("don't show again")
@@ -1910,7 +1910,7 @@ test("free usage limit offers OpenCode Go once per 24h, transitions Subscribe to
   await setup.waitForFrame((frame) => !frame.includes("Free limit reached"))
   const frame = setup.captureCharFrame()
   expect(frame).toContain("You've used today's free messages. They reset at")
-  expect(frame).toContain("Upgrade to OpenCode Go → /connect · Switch model → /models")
+  expect(frame).toContain("Upgrade to Orbt Go → /connect · Switch model → /models")
   expect(frame).not.toContain("Error:")
   expect(frame).not.toContain("Session failed")
   // The delivered prompt (not the queued one) shows once in the transcript and once more back in the composer.
@@ -2612,7 +2612,7 @@ test("Go usage limit restores the prompt and explains the limit with its reset t
   })
   await setup.waitForFrame(
     (frame) =>
-      frame.includes("OpenCode Go 5 hour usage limit reached") &&
+      frame.includes("Orbt Go 5 hour usage limit reached") &&
       frame.includes("Resets ") &&
       frame.split("Refactor the parser").length === 3,
   )

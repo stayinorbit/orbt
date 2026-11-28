@@ -24,8 +24,8 @@ export const dict = {
   "server.connect.failed":
     "Kan geen verbinding maken. Controleer het serveradres en het wachtwoord en probeer het opnieuw.",
   "server.connect.scan": "Scan de QR-code",
-  "server.connect.scan.description": "Richt uw camera op de QR-code weergegeven door opencode pair.",
-  "server.connect.scan.invalid": "Dit is geen Orbt-koppelingscode. Scan de code weergegeven door opencode pair.",
+  "server.connect.scan.description": "Richt uw camera op de QR-code weergegeven door orbt pair.",
+  "server.connect.scan.invalid": "Dit is geen Orbt-koppelingscode. Scan de code weergegeven door orbt pair.",
   "server.connect.camera": "Camera koppelen",
   "server.connect.camera.starting": "Camera openen…",
   "server.connect.mixedContent":
@@ -149,7 +149,7 @@ export const dict = {
   "settings.about.otherContributor.other": "{{count}} andere",
   "settings.about.firstPublished": "Voor het eerst gepubliceerd in Missouri, VS",
   "settings.about.firstIllustrated": "Voor het eerst geïllustreerd in Londen, Engeland",
-  "settings.about.website": "www.opencode.ai",
+  "settings.about.website": "www.orbt.dev",
   "settings.about.description": "Orbt, de open-source programmeeragent",
   "settings.about.trademark": "Orbt is een geregistreerd handelsmerk van Anomaly Innovations, Inc.",
   "settings.about.typeset": "Opgemaakt in Inter en IBM Plex Mono",
@@ -496,7 +496,7 @@ export const dict = {
   "error.chain.responseBody": "Antwoordtekst:\n{{body}}",
   "error.chain.didYouMean": "Bedoelde je: {{suggestions}}",
   "error.chain.modelNotFound": "Model niet gevonden: {{provider}}/{{model}}",
-  "error.chain.checkConfig": "Controleer de provider- en modelnamen in je configuratie (opencode.json)",
+  "error.chain.checkConfig": "Controleer de provider- en modelnamen in je configuratie (orbt.json)",
   "error.chain.mcpFailed": 'MCP-server "{{name}}" is mislukt. Let op: Orbt ondersteunt nog geen MCP-authenticatie.',
   "error.chain.providerAuthFailed": "Authenticatie bij aanbieder mislukt ({{provider}}): {{message}}",
   "error.chain.providerInitFailed":
@@ -772,7 +772,7 @@ export const dict = {
   "settings.extensions.tab.mcps": "MCP's",
   "settings.extensions.tab.skills": "Vaardigheden",
   "settings.extensions.availableAll": "Beschikbaar voor alle projecten",
-  "settings.extensions.manageConfig": "Beheer in opencode.json",
+  "settings.extensions.manageConfig": "Beheer in orbt.json",
   "settings.extensions.addSkills": "Hoe vaardigheden toe te voegen",
   "project.settings.extensions.description": "Bekijk de extensies die beschikbaar zijn voor dit project",
   "project.settings.extensions.tab.lsps": "LSP's",
@@ -811,7 +811,7 @@ export const dict = {
   "desktop.menu.installCli": "CLI installeren...",
   "desktop.cli.installed.title": "CLI geïnstalleerd",
   "desktop.cli.installed.message":
-    "CLI is geïnstalleerd in {{path}}.\n\nStart de terminal opnieuw om de opdracht 'opencode2' te gebruiken.",
+    "CLI is geïnstalleerd in {{path}}.\n\nStart de terminal opnieuw om de opdracht 'orbt' te gebruiken.",
   "desktop.cli.failed.title": "Installatie mislukt",
   "desktop.cli.failed.message": "Kan CLI niet installeren: {{error}}",
   "command.project.copyID": "Project-ID kopiëren",

@@ -9,7 +9,7 @@ export const KiloPlugin = define({
         if (item.provider.package !== "@opencode/ai/providers/openai-compatible") continue
         if (item.provider.settings?.baseURL !== "https://api.kilo.ai/api/gateway") continue
         evt.update(item.provider.id, (provider) => {
-          provider.headers = { ...provider.headers, "HTTP-Referer": "", "X-Title": "orbt" }
+          provider.headers = { ...provider.headers, "HTTP-Referer": "https://orbt.dev/", "X-Title": "orbt" }
         })
       }
     })

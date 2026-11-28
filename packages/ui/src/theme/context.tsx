@@ -65,7 +65,7 @@ function knownThemes() {
 
 const names = new Map(
   Object.entries({
-    "oc-2": "OpenCode",
+    "oc-2": "Orbt",
     aura: "Aura",
     ayu: "Ayu",
     carbonfox: "Carbonfox",

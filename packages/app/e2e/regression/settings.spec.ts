@@ -1339,7 +1339,7 @@ test.describe("pages open before slow data", () => {
       await expect(settings.getByRole("link", { name: "935 others", exact: true })).toBeVisible()
       await expect(settings.getByRole("button", { name: "Back to app" })).toBeVisible()
 
-      const website = settings.getByRole("link", { name: "www.opencode.ai", exact: true })
+      const website = settings.getByRole("link", { name: "www.orbt.dev", exact: true })
       await website.focus()
 
       const settled = fails
@@ -2181,7 +2181,7 @@ test("providers: Back from a Console connection without models returns to its si
   const popup = page.waitForEvent("popup")
   await dialog.getByRole("button", { name: "OpenCode Console account", exact: true }).click()
   await popup
-  await expect(page.getByRole("dialog").getByText("OpenCode connected", { exact: true })).toBeVisible()
+  await expect(page.getByRole("dialog").getByText("Orbt connected", { exact: true })).toBeVisible()
 
   await dialog.getByRole("navigation").getByRole("button", { name: "OpenCode Console", exact: true }).click()
   await expect(dialog.locator('[data-action="provider-connect-method"]')).toHaveText([
@@ -2582,7 +2582,7 @@ test("the add server dialog pairs from a one-time link and explains a spent one"
 
   const spent = await addServer()
   await expect(spent.getByRole("alert")).toHaveText(
-    "This pairing link expired or was already used. Run opencode pair to get a new one.",
+    "This pairing link expired or was already used. Run orbt pair to get a new one.",
   )
 })
 

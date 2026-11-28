@@ -1,10 +1,15 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html, body { background: #000; color: #fff; height: 100%; }
+:root {
+  --black: #000000;
+  --white: #ffffff;
+}
+
+html, body { background: var(--black); color: var(--white); height: 100%; }
 
 .nf-page {
   min-height: 100vh;
-  background: #000;
+  background: var(--black);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -20,7 +25,7 @@ html, body { background: #000; color: #fff; height: 100%; }
   font-weight: 900;
   letter-spacing: -0.04em;
   line-height: 1;
-  color: #fff;
+  color: var(--white);
 }
 
 .nf-msg {
@@ -35,11 +40,11 @@ html, body { background: #000; color: #fff; height: 100%; }
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #fff;
+  color: var(--white);
   text-decoration: none;
   border-bottom: 1px solid rgba(255,255,255,0.3);
   padding-bottom: 2px;
   transition: border-color 0.15s ease;
 }
 
-.nf-back:hover { border-color: #fff; }
+.nf-back:hover { border-color: var(--white); }

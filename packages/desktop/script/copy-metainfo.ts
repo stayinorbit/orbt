@@ -26,7 +26,7 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 
   <description>
     <p>
-      Orbt is an AI development environment built on OpenCode. It helps you write and run code with any AI model.
+      Orbt is an AI development environment. It helps you write and run code with any AI model.
     </p>
   </description>
 
@@ -34,9 +34,9 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 
   <content_rating type="oars-1.1" />
 
-  <url type="bugtracker">https://github.com/anomalyco/opencode/issues</url>
-  <url type="homepage">https://opencode.ai</url>
-  <url type="vcs-browser">https://github.com/anomalyco/opencode</url>
+  <url type="bugtracker">https://github.com/orbt/orbt/issues</url>
+  <url type="homepage">https://orbt.dev</url>
+  <url type="vcs-browser">https://github.com/orbt/orbt</url>
 </component>
 `
 

@@ -109,8 +109,6 @@
       "version": "2.3.0",
       "bin": {
         "orbt": "./bin/opencode.cjs",
-        "opencode": "./bin/opencode.cjs",
-        "opencode2": "./bin/opencode2.cjs",
       },
       "dependencies": {
         "@agentclientprotocol/sdk": "1.6.0",

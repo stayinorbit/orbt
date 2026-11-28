@@ -25,13 +25,14 @@ type GoLimit = { name?: string; reset?: string; link: string }
 
 function goLimit(locale: string, event: SessionStepFailed): GoLimit {
   const metadata = Option.getOrUndefined(decodeGoLimitBody(event.data.error.response?.body))?.metadata
-  const workspace = metadata?.workspace
 
   return {
     name: metadata?.limitName,
     reset: formatLimitReset(locale, event.created, event.data.error.retryAfterMs),
     // The Go page is where the workspace turns on Extra Usage to keep going on its balance.
-    link: "",
+    link: metadata?.workspace
+      ? `https://opencode.ai/console/${encodeURIComponent(metadata.workspace)}/go`
+      : "https://opencode.ai/console",
   }
 }
 

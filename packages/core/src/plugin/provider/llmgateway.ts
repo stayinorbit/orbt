@@ -16,7 +16,7 @@ export const LLMGatewayPlugin = define({
         evt.update(item.provider.id, (provider) => {
           provider.headers = {
             ...provider.headers,
-            "HTTP-Referer": "",
+            "HTTP-Referer": "https://orbt.dev/",
             "X-Title": "orbt",
             "X-Source": "opencode",
           }

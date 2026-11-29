@@ -23,6 +23,6 @@ const appIDs = {
 // Local renderer/server mode keeps the dev application identity.
 const identity = CHANNEL === "beta" || CHANNEL === "prod" ? CHANNEL : "dev"
 
-export const APP_NAME = app.isPackaged ? appNames[identity] : "OpenCode Dev"
+export const APP_NAME = app.isPackaged ? appNames[identity] : "Orbt Dev"
 
 export const APP_ID = app.isPackaged ? appIDs[identity] : "ai.orbt.desktop.dev"

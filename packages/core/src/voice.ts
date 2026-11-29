@@ -66,7 +66,7 @@ export const layer = Layer.effect(
         )
 
     // Where an engine's sessions start: its provider with the server's key or, for GPT-Live without an OpenAI key,
-    // OpenCode's hosted GPT-Live with the server's OpenCode Console connection, whose sign-in works as well as a key.
+    // Orbt's hosted GPT-Live with the server's OpenCode Console connection, whose sign-in works as well as a key.
     const source = Effect.fnUntraced(function* (engine: (typeof Realtime.engines)[number]) {
       const connection = yield* findConnection(engine.provider)
       if (connection) return { provider: engine.provider, connection }
@@ -138,7 +138,7 @@ const openCodeLive = { provider: "opencode", baseURL: "https://opencode.ai/infer
 
 /**
  * What a credential starts a session with: a provider's API key on its own API, or an OpenCode Console API key or
- * account sign-in on OpenCode's hosted GPT-Live, for the workspace the sign-in chose.
+ * account sign-in on Orbt's hosted GPT-Live, for the workspace the sign-in chose.
  */
 const sessionAccess = (provider: string, credential: Credential.Value) => {
   if (provider !== openCodeLive.provider)

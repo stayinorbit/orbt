@@ -1,7 +1,7 @@
 import { lazy, Show, Suspense } from "solid-js"
 import { Button } from "@opencode/ui/button"
+import { Logo } from "@opencode/ui/logo"
 import { TextInput } from "@opencode/ui/text-input"
-import { Wordmark } from "@opencode/ui/wordmark"
 import { useLanguage } from "@/runtime/i18n/language"
 import { createServerConnectController } from "./controller"
 import { ConnectMethodSwitch } from "./method"
@@ -18,8 +18,8 @@ export function ConnectServerScreen(props: { url?: string } = {}) {
   return (
     <main data-component="connect-server" aria-labelledby="server-connect-title">
       <div class="server-connect-content">
-        <div class="server-connect-brand" role="img" aria-label="OpenCode">
-          <Wordmark />
+        <div class="server-connect-brand" role="img" aria-label="Orbt">
+          <Logo />
         </div>
         <header>
           <h1 id="server-connect-title">{language.t("server.connect.title")}</h1>
@@ -143,7 +143,7 @@ export function ConnectServerScreen(props: { url?: string } = {}) {
           <Show when={view().draft.method === "link"}>
             <footer>
               <p>{language.t("server.connect.pair.link")}</p>
-              <code dir="ltr">opencode pair</code>
+              <code dir="ltr">orbt pair</code>
             </footer>
           </Show>
         </Show>

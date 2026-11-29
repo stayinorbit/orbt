@@ -129,28 +129,28 @@ test("global --server and --standalone flags parse in any position for server-co
 
   const url = "http://127.0.0.1:43210"
   const serverCases: ReadonlyArray<readonly [ReadonlyArray<string>, string]> = [
-    [["--server", url, "session", "list"], "opencode session list"],
-    [["session", "--server", url, "list"], "opencode session list"],
-    [["session", "list", "--server", url], "opencode session list"],
-    [["session", "--server", url, "delete", "ses_123"], "opencode session delete"],
-    [["--server", url, "plugin", "list"], "opencode plugin list"],
-    [["plugin", "--server", url, "list"], "opencode plugin list"],
-    [["plugin", "list", "--server", url], "opencode plugin list"],
-    [["plugin", "--server", url, "check"], "opencode plugin check"],
-    [["plugin", "--server", url, "update"], "opencode plugin update"],
-    [["--server", url, "mcp", "list"], "opencode mcp list"],
-    [["mcp", "--server", url, "list"], "opencode mcp list"],
-    [["mcp", "list", "--server", url], "opencode mcp list"],
-    [["mcp", "--server", url, "auth", "linear"], "opencode mcp auth"],
-    [["mcp", "--server", url, "logout", "linear"], "opencode mcp logout"],
-    [["auth", "--server", url, "list"], "opencode auth list"],
-    [["debug", "--server", url, "config"], "opencode debug config"],
-    [["debug", "--server", url, "agents"], "opencode debug agents"],
-    [["debug", "--server", url, "heap-dump"], "opencode debug heap-dump"],
-    [["--server", url, "models"], "opencode models"],
-    [["models", "--server", url], "opencode models"],
-    [["--server", url, "run", "hello"], "opencode run"],
-    [["run", "hello", "--server", url], "opencode run"],
+    [["--server", url, "session", "list"], "orbt session list"],
+    [["session", "--server", url, "list"], "orbt session list"],
+    [["session", "list", "--server", url], "orbt session list"],
+    [["session", "--server", url, "delete", "ses_123"], "orbt session delete"],
+    [["--server", url, "plugin", "list"], "orbt plugin list"],
+    [["plugin", "--server", url, "list"], "orbt plugin list"],
+    [["plugin", "list", "--server", url], "orbt plugin list"],
+    [["plugin", "--server", url, "check"], "orbt plugin check"],
+    [["plugin", "--server", url, "update"], "orbt plugin update"],
+    [["--server", url, "mcp", "list"], "orbt mcp list"],
+    [["mcp", "--server", url, "list"], "orbt mcp list"],
+    [["mcp", "list", "--server", url], "orbt mcp list"],
+    [["mcp", "--server", url, "auth", "linear"], "orbt mcp auth"],
+    [["mcp", "--server", url, "logout", "linear"], "orbt mcp logout"],
+    [["auth", "--server", url, "list"], "orbt auth list"],
+    [["debug", "--server", url, "config"], "orbt debug config"],
+    [["debug", "--server", url, "agents"], "orbt debug agents"],
+    [["debug", "--server", url, "heap-dump"], "orbt debug heap-dump"],
+    [["--server", url, "models"], "orbt models"],
+    [["models", "--server", url], "orbt models"],
+    [["--server", url, "run", "hello"], "orbt run"],
+    [["run", "hello", "--server", url], "orbt run"],
   ]
 
   for (const [args, expectedPath] of serverCases) {
@@ -161,7 +161,7 @@ test("global --server and --standalone flags parse in any position for server-co
 
   captured.length = 0
   await runArgs(["session", "--standalone", "list"])
-  expect(captured).toEqual([{ path: "opencode session list", server: undefined, standalone: true }])
+  expect(captured).toEqual([{ path: "orbt session list", server: undefined, standalone: true }])
 
   await expect(runArgs(["plugin", "add", "some-plugin", "--server", url])).rejects.toThrow()
   await expect(runArgs(["plugin", "remove", "some-plugin", "--server", url])).rejects.toThrow()
@@ -202,7 +202,7 @@ test("local config commands do not start or require a server", async () => {
     ])
     expect({ exitCode, stderr }).toEqual({ exitCode: 0, stderr: "" })
     expect(stdout).toContain('MCP server "demo" added')
-    const config = await Bun.file(path.join(root, "config", "opencode.json")).json()
+    const config = await Bun.file(path.join(root, "config", "orbt.json")).json()
     expect(config).toMatchObject({
       mcp: {
         servers: {
@@ -210,7 +210,7 @@ test("local config commands do not start or require a server", async () => {
         },
       },
     })
-    expect(await Bun.file(path.join(root, "state", "opencode", ServiceConfig.filename())).exists()).toBe(false)
+    expect(await Bun.file(path.join(root, "state", "orbt", ServiceConfig.filename())).exists()).toBe(false)
   } finally {
     await fs.rm(root, { recursive: true, force: true })
   }

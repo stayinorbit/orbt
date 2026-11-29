@@ -1250,7 +1250,7 @@ function App() {
         name: "docs.open",
         title: "Open docs",
         run: () => {
-          openUrl("").catch(() => {})
+          openUrl("https://orbt.dev/docs").catch(() => {})
           dialog.clear()
         },
         category: "System",

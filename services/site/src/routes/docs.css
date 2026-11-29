@@ -16,8 +16,8 @@
 
 .od-page {
   min-height: 100vh;
-  background: #000;
-  color: #fff;
+  background: var(--black);
+  color: var(--white);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Helvetica, Arial, sans-serif;
   display: flex;
   flex-direction: column;
@@ -42,7 +42,7 @@
   align-items: center;
   gap: 0.65rem;
   text-decoration: none;
-  color: #fff;
+  color: var(--white);
 }
 
 .od-brand-logo {
@@ -63,7 +63,7 @@
   background: rgba(255, 255, 255, 0.1);
   padding: 0.2rem 0.5rem;
   border-radius: 4px;
-  color: #fff;
+  color: var(--white);
 }
 
 .od-header-right {
@@ -82,7 +82,7 @@
 }
 
 .od-link-back:hover {
-  color: #fff;
+  color: var(--white);
 }
 
 .od-btn-dl {
@@ -90,8 +90,8 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #000;
-  background: #fff;
+  color: var(--black);
+  background: var(--white);
   padding: 0.45rem 1.15rem;
   border-radius: 9999px;
   text-decoration: none;
@@ -128,7 +128,7 @@
   font-size: clamp(2rem, 4vw, 3rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #fff;
+  color: var(--white);
   margin-bottom: 1rem;
 }
 
@@ -147,7 +147,7 @@
   font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--white);
   margin-bottom: 0.75rem;
 }
 
@@ -184,7 +184,7 @@
 .od-dl-os {
   font-size: 0.95rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--white);
 }
 
 .od-dl-arch {
@@ -213,7 +213,7 @@
   padding: 0.2rem 0.45rem;
   background: rgba(255, 255, 255, 0.1);
   border-radius: 4px;
-  color: #fff;
+  color: var(--white);
 }
 
 /* Shortcuts grid */
@@ -253,7 +253,7 @@
 
 /* Codebox */
 .od-codebox {
-  background: #000;
+  background: var(--black);
   border-radius: 8px;
   padding: 1.25rem;
   overflow-x: auto;
@@ -282,7 +282,7 @@
 .od-footer-cta p {
   font-size: 1.1rem;
   font-weight: 600;
-  color: #fff;
+  color: var(--white);
 }
 
 .od-btn-cta {
@@ -290,8 +290,8 @@
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #000;
-  background: #fff;
+  color: var(--black);
+  background: var(--white);
   padding: 0.85rem 2.25rem;
   border-radius: 9999px;
   text-decoration: none;

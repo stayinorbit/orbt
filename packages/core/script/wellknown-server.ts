@@ -1,7 +1,7 @@
 const token = "dummy-wellknown-token"
 const port = Number(process.env.PORT ?? 8787)
 const config = {
-  $schema: "", // TODO: set to orbt config schema URL
+  $schema: "https://orbt.dev/config.json",
   share: "manual",
   model: "example-primary/example-chat",
   enabled_providers: ["example-primary", "example-secondary"],

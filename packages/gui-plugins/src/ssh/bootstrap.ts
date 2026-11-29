@@ -8,7 +8,7 @@ import { RemoteCli } from "./remote-cli"
 const registrationScript = `status=$("$cli" service status) || exit 0
 if [ "$status" = stopped ]; then exit 0; fi
 printf 'ORBT_SSH_STATUS=%s\\n' "$status"
-for file in "\${XDG_STATE_HOME:-$HOME/.local/state}"/opencode/service*.json; do
+for file in "\${XDG_STATE_HOME:-$HOME/.local/state}"/orbt/service*.json; do
   if [ ! -f "$file" ]; then continue; fi
   printf 'ORBT_SSH_REGISTRATION_BEGIN\\n'
   cat "$file"

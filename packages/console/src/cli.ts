@@ -103,7 +103,7 @@ async function requirePassword(label: string) {
 }
 
 function usage() {
-  out("Orbt Console CLI")
+  out("OpenCode Console CLI")
   out("")
   out("  console org create --name <name> --handle <handle> [--slug <slug>] [--password <pw>]")
   out("  console org list")

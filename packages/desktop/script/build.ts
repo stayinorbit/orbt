@@ -2,7 +2,7 @@
 import { $ } from "bun"
 import { exists } from "node:fs/promises"
 import path from "node:path"
-import { copyBuiltCliToResources, downloadCliToResources, getCurrentCli, resolveChannel } from "./utils"
+import { copyBuiltCliToResources, downloadCliToResources, getCurrentCli, resolveChannel, versionFile, windowsify } from "./utils"
 import { verifyBundles } from "./verify-bundles"
 
 // Prepares resources/ (icons, metainfo, the bundled CLI) for ORBT_CHANNEL and builds the app into out/.
@@ -26,6 +26,18 @@ if (channel === "prod" && !built)
   throw new Error(`Production desktop builds bundle the CLI from ${cli}; build it first`)
 
 if (built) await copyBuiltCliToResources(cli)
+
+// A branch build of the CLI registers itself as service-<branch>.json, which a packaged desktop never
+// reads, so the app would start and then time out waiting for a background service.
+if (channel === "prod" && built) {
+  const version = (await Bun.file(versionFile(windowsify("resources/orbt-cli"))).text()).trim()
+
+  if (version.startsWith("0.0.0-"))
+    throw new Error(
+      `Production desktop builds need a release CLI, but resources/orbt-cli is ${version}. ` +
+        "Rebuild packages/cli with ORBT_CHANNEL=latest and ORBT_VERSION=<desktop version> first.",
+    )
+}
 
 if (!built) await downloadCliToResources(channel === "beta" ? "beta" : undefined)
 

@@ -584,6 +584,8 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
     if (session) openPicker(session, shared.filter.get(session.key))
   }
 
+  // (Open-folder auto-sidebar removed: trigger was unreliable; revisit with a generic intent signal.)
+
   const mac = /(Mac|iPhone|iPad)/.test(navigator.platform)
 
   ctx.add(
@@ -701,7 +703,9 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
       }
     },
     menu: (input) => (
-      <AgentReviewPill session={input.session} screen={input.screen} close={input.close} />
+      <FileProvider>
+        <AgentReviewPill session={input.session} screen={input.screen} close={input.close} />
+      </FileProvider>
     ),
   })
 
@@ -709,12 +713,14 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
     at: "session.header",
     order: 30,
     render: (input) => (
-      <AgentReviewHeader
-        session={input.session}
-        screen={input.screen}
-        active={input.active}
-        compact={input.compact}
-      />
+      <FileProvider>
+        <AgentReviewHeader
+          session={input.session}
+          screen={input.screen}
+          active={input.active}
+          compact={input.compact}
+        />
+      </FileProvider>
     ),
   })
 

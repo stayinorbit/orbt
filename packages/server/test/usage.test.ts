@@ -79,10 +79,10 @@ it.live("returns null for a location that isn't signed in to OpenCode Console", 
 it.live("reports usage limits Console can't provide as unavailable", () =>
   Effect.gen(function* () {
     const result = yield* request(() =>
-      Effect.fail(new UsageLimits.UnavailableError({ message: "OpenCode Console budgets are unavailable" })),
+      Effect.fail(new UsageLimits.UnavailableError({ message: "Orbt Console budgets are unavailable" })),
     )
 
     expect(result.status).toBe(503)
-    expect(result.body).toMatchObject({ message: "OpenCode Console budgets are unavailable", service: "opencode" })
+    expect(result.body).toMatchObject({ message: "Orbt Console budgets are unavailable", service: "opencode" })
   }),
 )

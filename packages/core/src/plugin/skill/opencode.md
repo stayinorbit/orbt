@@ -51,7 +51,7 @@ Fetch the full [CLI settings reference](https://opencode.ai/docs/cli/config)
 before editing `cli.json`. It documents every terminal-only setting, accepted
 values, and examples, including themes, input, sessions, tabs, diffs, alerts,
 Mini, keybindings, terminal plugins, and debugging. Do not put these settings
-in `opencode.json(c)`.
+in `orbt.json(c)`.
 
 ### [Keybinds](https://opencode.ai/docs/cli/keybinds)
 
@@ -65,7 +65,7 @@ Never guess a command ID, default binding, or accepted key syntax. Fetch the
 full [keybind reference](https://opencode.ai/docs/cli/keybinds), which lists
 the current IDs and defaults, before answering or editing a binding.
 
-## [OpenCode configuration](https://opencode.ai/docs/config)
+## [Orbt configuration](https://opencode.ai/docs/config)
 
 OpenCode's server and project configuration uses JSON or JSONC. Include the
 published schema so the user's editor can validate fields and provide
@@ -77,16 +77,16 @@ autocomplete:
 }
 ```
 
-Global configuration lives at `~/.config/opencode/opencode.json(c)` and applies
+Global configuration lives at `~/.config/orbt/orbt.json(c)` and applies
 to every project for that user. Project configuration can live in any directory
-as `opencode.json(c)` or `.opencode/opencode.json(c)`, including nested packages
+as `orbt.json(c)` or `.orbt/orbt.json(c)`, including nested packages
 in a monorepo.
 
 During ordinary project discovery, OpenCode searches the current Location
 directory and every ancestor through the filesystem root, including directories
 above the detected project or repository root. It merges direct
-`opencode.json(c)` files from the farthest ancestor to the current directory,
-then does the same for `.opencode/opencode.json(c)` files. This means every
+`orbt.json(c)` files from the farthest ancestor to the current directory,
+then does the same for `.orbt/orbt.json(c)` files. This means every
 discovered `.opencode` config overrides every discovered direct config. Global
 filesystem configuration has lower precedence than these discovered documents.
 
@@ -145,7 +145,7 @@ plugins, integrations, or other behavior from V1 to V2, read the full
 [migration guide](https://opencode.ai/docs/migrate-v1) before acting. In
 the repository, its source is `services/site/src/docs/content/migrate-v1.mdx`.
 
-V1 config files and `.opencode/` definitions are intended to remain compatible.
+V1 config files and `.orbt/` definitions are intended to remain compatible.
 The only intentional breaking changes are the server API and plugin API. Native
 V2 config uses more ergonomic shapes, but conversion is optional. When the user
 requests conversion, inspect the complete configuration, preserve behavior and
@@ -177,13 +177,13 @@ automatically. Restart it only if it is stuck or unhealthy, not to apply
 configuration changes:
 
 ```sh
-opencode service restart
+orbt service restart
 ```
 
 Check its status after restarting:
 
 ```sh
-opencode service status
+orbt service status
 ```
 
 ## [API](https://opencode.ai/docs/api)
@@ -253,7 +253,7 @@ Effect applications. For Cloudflare Durable Objects, use the
 OpenCode runs a client and a background server. Start by determining whether a
 problem belongs to the client, the shared server, or one project.
 
-- Check the service with `opencode service status` and verify the API with
+- Check the service with `orbt service status` and verify the API with
   `opencode api get /api/info`.
 - Compare with `opencode --standalone`, which runs the TUI with a private
   server, to isolate shared-service issues.

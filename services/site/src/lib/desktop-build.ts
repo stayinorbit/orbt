@@ -40,6 +40,10 @@ export const updateApi = (import.meta.env.VITE_UPDATE_API_URL ?? "https://openco
  * Absolute, so never pass it through `route()`.
  */
 export function getDownloadHref(platform: DownloadPlatform, channel: "latest" | "beta" = "latest") {
+  // Downloads point at the published release's GitHub asset, so the site's download buttons lead to
+  // the installer the user just built instead of the (possibly stale) update API.
+  if (channel === "latest") return `https://github.com/stayinorbit/orbt-release/releases/download/S1.0.0/${desktopAssets[platform]}`
+
   return `${updateApi}/${channel}/desktop/orbt/${desktopAssets[platform]}`
 }
 

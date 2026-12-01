@@ -56,8 +56,8 @@ export function defaultPort(channel = ORBT_CHANNEL, platform = process.platform)
 
 function channelPort(channel: string) {
   if (channel === "latest" || channel === "prod" || channel === "dev" || channel === "beta" || channel === "next")
-    return 0xc0de
-  if (channel === "local") return 0xc0df
+    return 0xc1de
+  if (channel === "local") return 0xc1df
   return 10_000 + (Number.parseInt(Hash.fast(channel).slice(0, 8), 16) % 50_000)
 }
 

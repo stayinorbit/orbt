@@ -36,7 +36,12 @@ if (app) {
   // The installer uses the channel's icons; the rest of the app is already built and signed.
   await $`bun ./script/copy-icons.ts ${resolveChannel()}`
   await $`bunx electron-builder ${flags} --prepackaged ${app}`
-  await cp(`dist/opencode-desktop-win-${cli.cpu}.exe`, path.join(out, `opencode-desktop-win-${cli.cpu}.exe`))
+  // The installer's file name comes from artifactName (orbt-desktop-<os>-<arch>.<ext>), not from the
+  // prepackaged app's product name, so copy back what electron-builder wrote.
+  const files = (await readdir("dist")).filter(
+    (file) => /\.(exe|dmg|zip|AppImage|deb|rpm|blockmap)$/.test(file) || /^latest.*\.yml$/.test(file),
+  )
+  await Promise.all(files.map((file) => cp(path.join("dist", file), path.join(out, file))))
 }
 
 if (!app && os === "linux") {

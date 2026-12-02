@@ -15,7 +15,7 @@ function u(path: string): string {
   return `${base}${path}`
 }
 
-const mark = `<svg viewBox="0 0 24 24" width="20" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="0.9"><ellipse cx="10.78" cy="13.42" rx="8.9" ry="2.9" transform="rotate(-20 10.78 13.42)"/></g><circle cx="10.78" cy="13.42" r="5.26" fill="currentColor"/><circle cx="16.7" cy="11.3" r="0.9" fill="currentColor"/></svg>`
+const mark = `<svg viewBox="0 0 24 24" width="20" height="24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="0.9"><ellipse cx="12" cy="12" rx="8.9" ry="2.9" transform="rotate(-20 12 12)"/></g><circle cx="12" cy="12" r="5.26" fill="currentColor"/><circle cx="17.95" cy="9.84" r="0.9" fill="currentColor"/></svg>`
 
 /**
  * The same neutral scale, type scale and hairlines the Orbt site uses

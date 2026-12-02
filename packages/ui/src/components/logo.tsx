@@ -22,30 +22,30 @@ function Orbit(props: { id: string }) {
       <defs>
         <mask id={`${props.id}-ring`} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
           <rect width="24" height="24" fill="#fff" />
-          <circle cx="10.78" cy="13.42" r="5.26" fill="#000" />
+          <circle cx="12" cy="12" r="5.26" fill="#000" />
         </mask>
         <mask id={`${props.id}-gap`} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
           <rect width="24" height="24" fill="#fff" />
-          <g transform="rotate(-20 10.78 13.42)">
-            <path d="M19.68 13.42A8.9 2.9 0 0 1 1.88 13.42" fill="none" stroke="#000" stroke-width="1.7" />
+          <g transform="rotate(-20 12 12)">
+            <path d="M20.9 12A8.9 2.9 0 0 1 3.1 12" fill="none" stroke="#000" stroke-width="1.7" />
           </g>
         </mask>
       </defs>
       <g mask={`url(#${props.id}-ring)`}>
         <ellipse
-          cx="10.78"
-          cy="13.42"
+          cx="12"
+          cy="12"
           rx="8.9"
           ry="2.9"
-          transform="rotate(-20 10.78 13.42)"
+          transform="rotate(-20 12 12)"
           fill="none"
           stroke="var(--icon-strong-base)"
           stroke-width="1"
         />
       </g>
-      <circle cx="10.78" cy="13.42" r="5.26" fill="var(--icon-strong-base)" mask={`url(#${props.id}-gap)`} />
-      <g transform="rotate(-20 10.78 13.42)">
-        <circle cx="16.735" cy="11.265" r="0.8" fill="var(--icon-strong-base)" />
+      <circle cx="12" cy="12" r="5.26" fill="var(--icon-strong-base)" mask={`url(#${props.id}-gap)`} />
+      <g transform="rotate(-20 12 12)">
+        <circle cx="17.955" cy="9.845" r="0.8" fill="var(--icon-strong-base)" />
       </g>
     </>
   )

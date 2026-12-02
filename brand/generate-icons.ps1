@@ -17,8 +17,8 @@ function New-RoundedPath([double]$size, [double]$radius) {
 }
 
 function Draw-OrbtMark($g, [double]$s, $fg = [System.Drawing.Color]::White, $bg = [System.Drawing.Color]::Black) {
-  $cx = [float]($s * 0.449)
-  $cy = [float]($s * 0.559)
+  $cx = [float]($s * 0.5)
+  $cy = [float]($s * 0.5)
   $pr = [float]($s * 0.219)
   $rx = [float]($s * 0.371)
   $ry = [float]($s * 0.121)
@@ -191,11 +191,11 @@ function Save-FaviconSvg([string]$path) {
   $svg = @'
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Orbt">
 <rect width="512" height="512" fill="#131010"/>
-<g fill="none" stroke="#ffffff" stroke-width="21"><g transform="rotate(-20 230 286)"><ellipse cx="230" cy="286" rx="190" ry="62"/></g></g>
-<circle cx="230" cy="286" r="112" fill="#ffffff"/>
-<clipPath id="orbt-favicon"><circle cx="230" cy="286" r="112"/></clipPath>
-<g clip-path="url(#orbt-favicon)"><g transform="rotate(-20 230 286)" fill="none" stroke="#131010" stroke-width="38"><path d="M420 286A190 62 0 0 1 40 286"/></g></g>
-<g transform="rotate(-20 230 286)" fill="#ffffff"><circle cx="357" cy="240" r="17"/></g>
+<g fill="none" stroke="#ffffff" stroke-width="21"><g transform="rotate(-20 256 256)"><ellipse cx="256" cy="256" rx="190" ry="62"/></g></g>
+<circle cx="256" cy="256" r="112" fill="#ffffff"/>
+<clipPath id="orbt-favicon"><circle cx="256" cy="256" r="112"/></clipPath>
+<g clip-path="url(#orbt-favicon)"><g transform="rotate(-20 256 256)" fill="none" stroke="#131010" stroke-width="38"><path d="M446 256A190 62 0 0 1 66 256"/></g></g>
+<g transform="rotate(-20 256 256)" fill="#ffffff"><circle cx="383" cy="210" r="17"/></g>
 </svg>
 '@
   [System.IO.File]::WriteAllText($path, $svg)
@@ -210,7 +210,8 @@ function Save-Lockup([string]$path) {
   $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
   $g.Clear([System.Drawing.Color]::Black)
   $mark = New-IconBitmap 512 $false
-  $g.DrawImage($mark, [float]90, [float]170, [float]640, [float]640)
+  # The mark is centred in its own box, so the box sits where the old 0.449/0.559 artwork put it.
+  $g.DrawImage($mark, [float]57.5, [float]207.5, [float]640, [float]640)
   $mark.Dispose()
   $font = New-Object System.Drawing.Font -ArgumentList "Arial Black", ([float]250), ([System.Drawing.FontStyle]::Bold), ([System.Drawing.GraphicsUnit]::Pixel)
   $g.DrawString("ORBT", $font, [System.Drawing.Brushes]::White, [float]740, [float]290)
@@ -255,6 +256,9 @@ foreach ($channel in @("prod", "dev", "beta")) {
   Save-Ico (Join-Path $dir "icon.ico") @(16, 32, 48, 64, 128, 256) $true
   Save-Icns (Join-Path $dir "icon.icns")
 }
+
+# The macOS 26 Icon Composer asset is one full-bleed square; the system applies its own mask.
+Save-Identity 1024 (Join-Path $root "packages/desktop/icons/prod/icon.icon/Assets/icon.png")
 
 $public = Join-Path $root "packages/ui/src/assets/favicon"
 Save-Icon 96 (Join-Path $public "favicon-96x96.png") $true

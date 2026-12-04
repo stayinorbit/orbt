@@ -403,7 +403,7 @@ Three views:
 
 Rules that already apply:
 
-- The renderer never calls Hub directly. It goes through `window.electron` and the server HTTP API; add experimental server endpoints if needed, and keep the marketplace host allowlisted.
+- The renderer does not call Hub directly for marketplace data, even though it does for music and session sharing today. Browse and detail go through the server HTTP API, which owns the cache, the host allowlist, and the rate limit. Add experimental server endpoints if needed.
 - Every visible string goes through i18n keys.
 - The install action shows the executable warning and the version pin in the same dialog. One click must not be able to hide what is being installed.
 - `skill.updated` already fires when the loader rescans, so the panel refreshes without polling.

@@ -8,7 +8,7 @@ type Entry = Record<string, unknown>
 
 const TOKEN_KEY = "orbt.plugins.token"
 
-export default function admin(root: HTMLElement) {
+export function mount(root: HTMLElement) {
   const form = root.querySelector<HTMLFormElement>("[data-token-form]")
   const input = root.querySelector<HTMLInputElement>("[data-token]")
   const status = root.querySelector<HTMLElement>("[data-admin-status]")
@@ -153,3 +153,5 @@ export default function admin(root: HTMLElement) {
 
   if (token) void load()
 }
+
+export default mount

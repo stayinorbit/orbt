@@ -1,8 +1,16 @@
 import { Meta, Title } from "@solidjs/meta"
+import { onMount } from "solid-js"
+import { mount } from "~/client/islands/plugin-admin"
 import "./plugins.css"
 
 /** The maintainer form. Every request it makes carries the token the maintainer enters. */
 export default function PluginsAdmin() {
+  // As on /plugins: the static build runs the island, the hydrated development page mounts it here.
+  onMount(() => {
+    const root = document.querySelector("[data-plugin-admin]")
+    if (root instanceof HTMLElement) mount(root)
+  })
+
   return (
     <main class="plug-page" data-page="plugins-admin">
       <header class="plug-head">

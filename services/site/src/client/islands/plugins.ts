@@ -16,9 +16,11 @@ type Plugin = {
   featured?: boolean
 }
 
-export default function plugins(root: HTMLElement) {
+export function mount(root: HTMLElement) {
   void load(root)
 }
+
+export default mount
 
 async function load(root: HTMLElement) {
   try {

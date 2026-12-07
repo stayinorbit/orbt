@@ -1,8 +1,17 @@
 import { Title } from "@solidjs/meta"
+import { onMount } from "solid-js"
+import { mount } from "~/client/islands/plugins"
 import "./plugins.css"
 
 /** The public plugin list. The cards load from /plugins.json, so a new listing shows without a deploy. */
 export default function Plugins() {
+  // Production serves this page as static HTML, where the island in src/client/islands.ts runs it. The
+  // development server hydrates the page instead, so the page has to mount the same island itself.
+  onMount(() => {
+    const root = document.querySelector("[data-plugin-registry]")
+    if (root instanceof HTMLElement) mount(root)
+  })
+
   return (
     <main class="plug-page" data-page="plugins">
       <header class="plug-head">

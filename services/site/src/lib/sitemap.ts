@@ -33,6 +33,7 @@ ${files.map((file) => `<sitemap><loc>${escape(`${config.baseUrl}${file}`)}</loc>
  */
 export const sitemapExclusions: Record<string, string> = {
   "/*404": "the not-found page",
+  "/plugins/admin": "the maintainer page",
 }
 
 /** Routes with parameters, listed once per value from the data the page itself reads. */

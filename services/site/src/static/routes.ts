@@ -23,6 +23,8 @@ export const staticPaths = [
   "/changelog/:tag",
   "/product/browse",
   "/font",
+  "/plugins",
+  "/plugins/admin",
 ]
 
 /** The static route a path (without its locale) is, if any. No imports, so the browser can use it too. */

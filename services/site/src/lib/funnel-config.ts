@@ -22,6 +22,7 @@ const pages = new Set([
   "press",
   "font",
   "legal",
+  "plugins",
 ])
 // Development tools, which report nothing.
 const tools = new Set(["dev"])

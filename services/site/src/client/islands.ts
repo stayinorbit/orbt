@@ -55,6 +55,8 @@ const islands: {
     load: () => import("./islands/font"),
   },
   { selector: '[data-component="arcade-404"]', when: "idle", load: () => import("./islands/arcade") },
+  { selector: "[data-plugin-registry]", when: "idle", load: () => import("./islands/plugins") },
+  { selector: "[data-plugin-admin]", when: "idle", load: () => import("./islands/plugin-admin") },
 ]
 
 export function startIslands() {

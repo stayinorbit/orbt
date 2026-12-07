@@ -38,6 +38,8 @@ const surfaces: Record<string, string | undefined> = {
   "/mini": "www-mini",
   "/mobile": "www-mobile",
   "/no-such-page": "www-other",
+  "/plugins": "www-plugins",
+  "/plugins/admin": "www-plugins",
   "/press": "www-press",
   "/product": "www-product",
   "/product/browse": "www-browse",

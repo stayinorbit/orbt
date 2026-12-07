@@ -1,12 +1,17 @@
 import type { PluginInfo } from "@opencode/client"
+import { Badge } from "@opencode/ui/badge"
 import { Button } from "@opencode/ui/button"
+import { useDialog } from "@opencode/ui/context/dialog"
 import { Icon } from "@opencode/ui/icon"
+import { Loader } from "@opencode/ui/loader"
 import { For, Show, createEffect, createSignal, onCleanup } from "solid-js"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { SettingsList } from "@/settings/list"
+import { SettingsRow } from "@/settings/row"
 import { showToast } from "@/shell/notifications/toast"
-import { fetchCatalog, installSpec, siteUrl, type CatalogPlugin } from "./catalog"
+import { catalogUrl, fetchCatalog, installSpec, siteUrl, type CatalogPlugin } from "./catalog"
+import { DialogMarketplaceInstall } from "./install-dialog"
 import "@/settings/settings.css"
 
 type Catalog =
@@ -18,12 +23,13 @@ type Busy = { readonly id: string; readonly action: "install" | "remove" }
 
 /**
  * The Marketplace tab: the registry the site publishes, with an install button that runs the bundled
- * CLI. A plugin the app's own server lists shows as installed and can be removed here. Browsers have
- * no CLI, so they get a link to the same list on the site.
+ * CLI once the user confirms. A plugin the app's own server lists shows as installed and can be
+ * removed here. Browsers have no CLI, so they get a link to the same list on the site.
  */
 export function Marketplace(props: { plugins: readonly PluginInfo[] | undefined; own: boolean }) {
   const language = useLanguage()
   const platform = usePlatform()
+  const dialog = useDialog()
   const manager = () => platform.plugins?.manager
   const [catalog, setCatalog] = createSignal<Catalog>({ status: "loading" })
   const [busy, setBusy] = createSignal<Busy>()
@@ -36,7 +42,7 @@ export function Marketplace(props: { plugins: readonly PluginInfo[] | undefined;
     setCatalog({ status: "loading" })
     void fetchCatalog(controller.signal).then(
       (plugins) => {
-        if (!controller.signal.aborted) setCatalog({ status: "ready", plugins })
+        if (!controller.signal.aborted) setCatalog({ status: "ready", plugins: plugins.toSorted(order) })
       },
       () => {
         if (!controller.signal.aborted) setCatalog({ status: "error" })
@@ -71,139 +77,188 @@ export function Marketplace(props: { plugins: readonly PluginInfo[] | undefined;
         ? bridge.install(installSpec(plugin))
         : bridge.uninstall(current?.source.type === "package" ? current.source.target : plugin.package)
 
-    void request.then(
-      () =>
-        showToast({
-          variant: "success",
-          title: language.t(
-            action === "install" ? "settings.marketplace.installSuccess" : "settings.marketplace.removeSuccess",
-            { name: plugin.name },
-          ),
-        }),
-      (cause: unknown) =>
-        showToast({
-          variant: "error",
-          title: language.t(
-            action === "install" ? "settings.marketplace.installFailed" : "settings.marketplace.removeFailed",
-            { name: plugin.name },
-          ),
-          description: cause instanceof Error ? cause.message : String(cause),
-        }),
-    ).finally(() => setBusy(undefined))
+    void request
+      .then(
+        () =>
+          showToast({
+            variant: "success",
+            title: language.t(
+              action === "install" ? "settings.marketplace.installSuccess" : "settings.marketplace.removeSuccess",
+              { name: plugin.name },
+            ),
+          }),
+        (cause: unknown) =>
+          showToast({
+            variant: "error",
+            title: language.t(
+              action === "install" ? "settings.marketplace.installFailed" : "settings.marketplace.removeFailed",
+              { name: plugin.name },
+            ),
+            description: cause instanceof Error ? cause.message : String(cause),
+          }),
+      )
+      .finally(() => setBusy(undefined))
+  }
+
+  // Installing runs third-party code unsandboxed, so the confirm names the package and what it declares.
+  const confirm = (plugin: CatalogPlugin) =>
+    void dialog.show(() => <DialogMarketplaceInstall plugin={plugin} onConfirm={() => run(plugin, "install")} />)
+
+  const openSite = () => platform.openExternal(`${siteUrl}/plugins`)
+
+  const row = (plugin: CatalogPlugin) => {
+    const live = () => installed(plugin)
+
+    const action = () => {
+      const current = busy()
+
+      return current?.id === plugin.id ? current.action : undefined
+    }
+
+    return (
+      <SettingsRow
+        align="start"
+        title={
+          <div class="settings-extension-lead">
+            <Icon name="cube" class="text-v2-icon-icon-muted shrink-0" />
+            <bdi dir="ltr" class="settings-extension-name truncate">
+              {plugin.name}
+            </bdi>
+            <Show when={live()}>
+              <Badge variant="accent">{language.t("settings.marketplace.installed")}</Badge>
+            </Show>
+          </div>
+        }
+        description={
+          <div class="flex flex-col gap-1">
+            <span>{plugin.summary}</span>
+            <span class="text-11-regular text-v2-text-text-muted">
+              {plugin.publisher} · v{plugin.version}
+            </span>
+            <Show when={plugin.categories.length}>
+              <div class="flex flex-wrap gap-1 pt-0.5">
+                <For each={plugin.categories}>{(category) => <Badge variant="subtle">{category}</Badge>}</For>
+              </div>
+            </Show>
+          </div>
+        }
+      >
+        <Show
+          when={props.own && manager()}
+          fallback={
+            <Button size="small" variant="ghost" onClick={openSite}>
+              {language.t("settings.marketplace.openSite")}
+            </Button>
+          }
+        >
+          <Show
+            when={live()}
+            fallback={
+              <Button
+                size="small"
+                variant="outline"
+                disabled={action() !== undefined}
+                aria-busy={action() === "install"}
+                onClick={() => confirm(plugin)}
+              >
+                {language.t(
+                  action() === "install" ? "settings.marketplace.installing" : "settings.marketplace.install",
+                )}
+              </Button>
+            }
+          >
+            <Button
+              size="small"
+              variant="ghost-danger"
+              disabled={action() !== undefined}
+              aria-busy={action() === "remove"}
+              onClick={() => run(plugin, "remove")}
+            >
+              {language.t(action() === "remove" ? "settings.marketplace.removing" : "settings.marketplace.remove")}
+            </Button>
+          </Show>
+        </Show>
+      </SettingsRow>
+    )
   }
 
   return (
-    <div class="settings-section">
-      <div class="flex items-center justify-between">
-        <span class="settings-extension-heading text-13-medium">{language.t("settings.marketplace.heading")}</span>
-        <Show when={!props.own}>
-          <span class="text-13-regular text-v2-text-text-muted">{language.t("settings.marketplace.desktopOnly")}</span>
-        </Show>
+    <section class="settings-section">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="flex min-w-0 flex-col gap-1">
+          <h3 class="settings-section-title">{language.t("settings.marketplace.heading")}</h3>
+          <p class="text-13-regular text-v2-text-text-muted">{language.t("settings.marketplace.description")}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <Show when={!props.own}>
+            <span class="text-11-regular text-v2-text-text-muted">
+              {language.t("settings.marketplace.desktopOnly")}
+            </span>
+          </Show>
+          <Button
+            size="small"
+            variant="ghost"
+            icon="refresh"
+            disabled={catalog().status === "loading"}
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            {language.t("settings.marketplace.refresh")}
+          </Button>
+        </div>
       </div>
 
       <Show when={loaded()}>
         {(plugins) => (
           <Show
             when={plugins().length}
-            fallback={<p class="project-settings-extension-empty-description">{language.t("settings.marketplace.empty")}</p>}
+            fallback={
+              <SettingsList variant="catalog">
+                <SettingsRow
+                  title={language.t("settings.marketplace.empty")}
+                  description={language.t("settings.marketplace.emptyHint")}
+                >
+                  <Button size="small" variant="ghost" onClick={openSite}>
+                    {language.t("settings.marketplace.openSite")}
+                  </Button>
+                </SettingsRow>
+              </SettingsList>
+            }
           >
             <SettingsList variant="catalog">
-              <For each={plugins()}>
-                {(plugin) => {
-                  const live = () => installed(plugin)
-
-                  const action = () => {
-                    const current = busy()
-
-                    return current?.id === plugin.id ? current.action : undefined
-                  }
-
-                  return (
-                    <div class="settings-extension-row">
-                      <div class="settings-extension-lead">
-                        <Icon name="cube" class="text-v2-icon-icon-muted shrink-0" />
-                        <div class="flex min-w-0 flex-col gap-0.5">
-                          <div class="settings-provider-main">
-                            <span class="settings-extension-name truncate">{plugin.name}</span>
-                            <Show when={live()}>
-                              <span class="text-11-regular text-v2-text-text-muted">
-                                {language.t("settings.marketplace.installed")}
-                              </span>
-                            </Show>
-                          </div>
-                          <span class="text-11-regular text-v2-text-text-muted">{plugin.summary}</span>
-                          <span class="text-11-regular text-v2-text-text-muted">
-                            {plugin.publisher} · v{plugin.version}
-                          </span>
-                        </div>
-                      </div>
-                      <div class="settings-servers-actions">
-                        <Show
-                          when={props.own && manager()}
-                          fallback={
-                            <Button
-                              size="small"
-                              variant="ghost"
-                              onClick={() => platform.openExternal(`${siteUrl}/plugins`)}
-                            >
-                              {language.t("settings.marketplace.openSite")}
-                            </Button>
-                          }
-                        >
-                          <Show
-                            when={live()}
-                            fallback={
-                              <Button
-                                size="small"
-                                variant="outline"
-                                disabled={action() !== undefined}
-                                aria-busy={action() === "install"}
-                                onClick={() => run(plugin, "install")}
-                              >
-                                {language.t(
-                                  action() === "install"
-                                    ? "settings.marketplace.installing"
-                                    : "settings.marketplace.install",
-                                )}
-                              </Button>
-                            }
-                          >
-                            <Button
-                              size="small"
-                              variant="ghost-muted"
-                              disabled={action() !== undefined}
-                              aria-busy={action() === "remove"}
-                              onClick={() => run(plugin, "remove")}
-                            >
-                              {language.t(
-                                action() === "remove"
-                                  ? "settings.marketplace.removing"
-                                  : "settings.marketplace.remove",
-                              )}
-                            </Button>
-                          </Show>
-                        </Show>
-                      </div>
-                    </div>
-                  )
-                }}
-              </For>
+              <For each={plugins()}>{(plugin) => row(plugin)}</For>
             </SettingsList>
           </Show>
         )}
       </Show>
 
       <Show when={catalog().status === "loading"}>
-        <p class="project-settings-extension-empty-description">{language.t("settings.marketplace.loading")}</p>
+        <SettingsList variant="catalog">
+          <SettingsRow
+            title={language.t("settings.marketplace.loading")}
+            description={language.t("settings.marketplace.loadingFrom", { url: catalogUrl })}
+          >
+            <Loader />
+          </SettingsRow>
+        </SettingsList>
       </Show>
+
       <Show when={catalog().status === "error"}>
-        <div class="flex items-center gap-3">
-          <p class="project-settings-extension-empty-description">{language.t("settings.marketplace.loadFailed")}</p>
-          <Button size="small" variant="ghost-muted" onClick={() => setAttempt((value) => value + 1)}>
-            {language.t("common.retry")}
-          </Button>
-        </div>
+        <SettingsList variant="catalog">
+          <SettingsRow
+            title={language.t("settings.marketplace.loadFailed")}
+            description={language.t("settings.marketplace.errorHint")}
+          >
+            <Button size="small" variant="ghost" onClick={() => setAttempt((value) => value + 1)}>
+              {language.t("common.retry")}
+            </Button>
+          </SettingsRow>
+        </SettingsList>
       </Show>
-    </div>
+    </section>
   )
+}
+
+/** Featured listings first, then by name, so the shelf reads the same on the site and in the app. */
+function order(left: CatalogPlugin, right: CatalogPlugin) {
+  return Number(right.featured === true) - Number(left.featured === true) || left.name.localeCompare(right.name)
 }

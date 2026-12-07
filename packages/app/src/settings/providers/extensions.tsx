@@ -1,5 +1,5 @@
 import type { McpServer } from "@opencode/client/promise"
-import { Component, For, Show, createEffect, createMemo, onCleanup, type JSX } from "solid-js"
+import { Component, For, Show, createEffect, createMemo, type JSX } from "solid-js"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Icon } from "@opencode/ui/icon"
 import { Button } from "@opencode/ui/button"
@@ -9,7 +9,6 @@ import { TruncatedText } from "@opencode/ui/truncated-text"
 import { useLanguage } from "@/runtime/i18n/language"
 import { useData } from "@/runtime/server/current"
 import { useServerSDK } from "@/runtime/server/client"
-import { ServerConnection } from "@/runtime/server/registry"
 import { useMcpController } from "@/providers/connect/mcp"
 import { mcpRowView } from "@/providers/connect/mcp-machine"
 import { DialogMcp } from "@/providers/connect/mcp-dialog"
@@ -17,8 +16,9 @@ import { ExtensionPlugins } from "@/runtime/plugin/extension-plugins"
 import { ExternalLink } from "@/runtime/platform/external-link"
 import { usePlatform } from "@/runtime/platform/platform"
 import { SettingsList } from "@/settings/list"
-import { createExtensionLoad, ExtensionLoadFailed } from "@/settings/extension-load"
+import { ExtensionLoadFailed } from "@/settings/extension-load"
 import { Marketplace } from "@/settings/marketplace/marketplace"
+import { usePluginList } from "@/settings/marketplace/use-plugin-list"
 import type { SettingsView } from "@/settings/surface"
 import { ConsoleName, ConsoleReplaced, createConsoleSources } from "./console-link"
 import "@/settings/settings.css"
@@ -68,25 +68,8 @@ export const SettingsExtensions: Component<{
 
   const sources = createConsoleSources(() => props.directory)
 
-  const plugins = createExtensionLoad({
-    key: () => serverSdk.scope,
-    task: (_, signal) => serverSdk.api.plugin.list(undefined, { signal }).then((result) => result.data),
-  })
-
-  onCleanup(
-    serverSdk.event.on("plugin.updated", (event) => {
-      if (!event.location) plugins.invalidate()
-    }),
-  )
-
-  const pluginList = createMemo(() => {
-    const current = plugins.view()
-
-    return current.status === "ready" ? current.value : undefined
-  })
-
-  // The desktop window runs the GUIs of its own server's plugins, so only that server's rows control them.
-  const own = () => !!platform.plugins && ServerConnection.builtin(serverSdk.server)
+  // The Plugins tab and the Marketplace share one list, so a removal in either shows in both.
+  const plugins = usePluginList()
 
   createEffect(() => {
     if (serverSdk.connection.status() !== "connected") return
@@ -255,24 +238,24 @@ export const SettingsExtensions: Component<{
                 </span>
               </div>
               {/* The desktop's own server also lists the plugins main runs, so its rows stay while the list loads. */}
-              <Show when={own() || pluginList()}>
-                <ExtensionPlugins plugins={pluginList() ?? []} own={own()} />
+              <Show when={plugins.own() || plugins.list()}>
+                <ExtensionPlugins plugins={plugins.list() ?? []} own={plugins.own()} />
               </Show>
-              <Show when={plugins.view().status === "loading" && !own()}>
+              <Show when={plugins.load.view().status === "loading" && !plugins.own()}>
                 <p class="project-settings-extension-empty-description">{language.t("common.loading")}</p>
               </Show>
-              <Show when={plugins.view().status === "error"}>
+              <Show when={plugins.load.view().status === "error"}>
                 <ExtensionLoadFailed
                   message={language.t("settings.extensions.plugins.loadFailed")}
                   retry={language.t("common.retry")}
-                  onRetry={plugins.retry}
+                  onRetry={plugins.load.retry}
                 />
               </Show>
             </div>
           </Tabs.Content>
 
           <Tabs.Content value="marketplace">
-            <Marketplace plugins={pluginList()} own={own()} />
+            <Marketplace plugins={plugins.list()} own={plugins.own()} />
           </Tabs.Content>
 
           <Tabs.Content value="skills">

@@ -595,5 +595,20 @@ export interface Bridge {
      * @param id - The plugin's id.
      */
     reload(id: string): Promise<void>
+    /**
+     * Installs a package with the bundled CLI, which adds it to the global configuration. Desktop
+     * only: a server without the app has no CLI to run.
+     *
+     * @param spec - The npm or Git specifier, pinned to a version where possible.
+     * @returns What the CLI printed.
+     */
+    install(spec: string): Promise<string>
+    /**
+     * Removes a package from the global configuration with the bundled CLI. Desktop only.
+     *
+     * @param spec - The installed package specifier.
+     * @returns What the CLI printed.
+     */
+    uninstall(spec: string): Promise<string>
   }
 }

@@ -1372,6 +1372,16 @@ story("Extensions › Plugins merges the own server's plugins with the desktop G
         enable: async (id) => void calls.push(`enable ${id}`),
         disable: async (id) => void calls.push(`disable ${id}`),
         reload: async (id) => void calls.push(`reload ${id}`),
+        install: async (spec) => {
+          calls.push(`install ${spec}`)
+
+          return ""
+        },
+        uninstall: async (spec) => {
+          calls.push(`uninstall ${spec}`)
+
+          return ""
+        },
       },
     }
 
@@ -1581,6 +1591,8 @@ story("startup enable state does not wait for the manager, and live updates beat
         enable: async () => {},
         disable: async () => {},
         reload: async () => {},
+        install: async () => "",
+        uninstall: async () => "",
       },
     }
 

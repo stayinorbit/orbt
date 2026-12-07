@@ -4,6 +4,7 @@ import { PluginRpcs } from "../../shared/ipc-rpc"
 import { pluginFailure } from "../plugin/error"
 import type { PluginHost } from "../plugin/host"
 import { Plugins } from "../plugin"
+import { DesktopCli } from "../service/desktop-cli"
 import { IpcPortHandoff } from "../ipc-transport"
 import { isRendererUrl } from "../windows/scheme"
 import { sender, type RpcContext } from "./context"
@@ -12,6 +13,7 @@ export const pluginHandlers = PluginRpcs.toLayer(
   Effect.gen(function* () {
     const handoff = yield* IpcPortHandoff
     const plugins = yield* Plugins.Service
+    const cli = yield* DesktopCli.Service
 
     // Ipcs scope state and events by the calling app window.
     const caller = (context: RpcContext) => {
@@ -49,6 +51,16 @@ export const pluginHandlers = PluginRpcs.toLayer(
       PluginEnable: ({ id }) => manage((host) => host.enable(id)),
       PluginDisable: ({ id }) => manage((host) => host.disable(id)),
       PluginReload: ({ id }) => manage((host) => host.reload(id)),
+      PluginInstall: ({ spec }) =>
+        cli.run(["plugin", "add", spec]).pipe(
+          Effect.map((output) => ({ output })),
+          Effect.mapError(pluginFailure),
+        ),
+      PluginUninstall: ({ spec }) =>
+        cli.run(["plugin", "remove", spec]).pipe(
+          Effect.map((output) => ({ output })),
+          Effect.mapError(pluginFailure),
+        ),
     })
   }),
 )

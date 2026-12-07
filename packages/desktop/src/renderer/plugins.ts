@@ -101,6 +101,8 @@ export function createPluginBridge(): Bridge {
       enable: (id) => manage(invoke("PluginEnable", { id })),
       disable: (id) => manage(invoke("PluginDisable", { id })),
       reload: (id) => manage(invoke("PluginReload", { id })),
+      install: (spec) => manage(invoke("PluginInstall", { spec })).then((result) => result.output),
+      uninstall: (spec) => manage(invoke("PluginUninstall", { spec })).then((result) => result.output),
     },
   }
 }

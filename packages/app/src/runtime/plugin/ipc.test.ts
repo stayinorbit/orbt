@@ -152,6 +152,8 @@ function fakeBridge() {
       enable: async () => {},
       disable: async () => {},
       reload: async () => {},
+      install: async () => "",
+      uninstall: async () => "",
     },
   }
 

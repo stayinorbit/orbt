@@ -250,8 +250,9 @@ const ProjectLanguageServers: Component = () => {
 }
 
 export const ProjectSettingsExtensions: Component<{
-  subtab?: "mcps" | "plugins" | "skills" | "lsps"
-  onSubtab: (value: "mcps" | "plugins" | "skills" | "lsps") => void
+  // The Marketplace is a root page; the settings route sends a project link to it there.
+  subtab?: "mcps" | "plugins" | "skills" | "lsps" | "marketplace"
+  onSubtab: (value: "mcps" | "plugins" | "skills" | "lsps" | "marketplace") => void
 }> = (props) => {
   const language = useLanguage()
   const serverSDK = useServerSDK()

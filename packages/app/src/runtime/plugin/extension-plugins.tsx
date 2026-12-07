@@ -130,13 +130,25 @@ function OwnServerPlugins(props: { plugins: readonly PluginInfo[] }) {
 
   const toggle = (id: string, next: boolean) => run(next ? bridge?.manager.enable(id) : bridge?.manager.disable(id))
 
+  // Removing writes the global configuration through the bundled CLI; the server then drops the plugin.
+  const remove = (name: string, spec: string) =>
+    void bridge?.manager.uninstall(spec).then(
+      () => showToast({ variant: "success", title: language.t("settings.plugins.removeSuccess", { name }) }),
+      (cause: unknown) =>
+        showToast({
+          variant: "error",
+          title: language.t("settings.plugins.removeFailed", { name }),
+          description: cause instanceof Error ? cause.message : String(cause),
+        }),
+    )
+
   // Main entries reload through the manager; the renderer entry reloads here.
   const reload = (id: string) => {
     host.reload(id)
     run(bridge?.manager.reload(id))
   }
 
-  const row = (input: { id: string | undefined; name: string; builtin?: boolean }) => {
+  const row = (input: { id: string | undefined; name: string; builtin?: boolean; spec?: string }) => {
     const state = () => (input.builtin ? "loaded" : kind(input.id))
     const part = input.builtin ? "builtin" : "config"
     const live = () => (state() === "loaded" ? input.id : undefined)
@@ -184,20 +196,35 @@ function OwnServerPlugins(props: { plugins: readonly PluginInfo[] }) {
             </Show>
           </div>
         </div>
-        <Show when={live()}>
-          {(id) => (
-            <div class="settings-servers-actions">
-              <Button size="small" variant="ghost" onClick={() => reload(id())}>
-                {language.t("settings.plugins.reload")}
-              </Button>
-              {/* A built-in always runs; it keeps the switch's width, so every Reload lines up. */}
-              <Show when={!input.builtin} fallback={<span class="w-6 shrink-0" aria-hidden="true" />}>
-                <Switch hideLabel checked={itemOf(id(), part)?.enabled ?? true} onChange={(next) => toggle(id(), next)}>
-                  {id()}
-                </Switch>
-              </Show>
-            </div>
-          )}
+        <Show when={live() || input.spec}>
+          <div class="settings-servers-actions">
+            <Show when={live()}>
+              {(id) => (
+                <>
+                  <Button size="small" variant="ghost" onClick={() => reload(id())}>
+                    {language.t("settings.plugins.reload")}
+                  </Button>
+                  {/* A built-in always runs; it keeps the switch's width, so every Reload lines up. */}
+                  <Show when={!input.builtin} fallback={<span class="w-6 shrink-0" aria-hidden="true" />}>
+                    <Switch
+                      hideLabel
+                      checked={itemOf(id(), part)?.enabled ?? true}
+                      onChange={(next) => toggle(id(), next)}
+                    >
+                      {id()}
+                    </Switch>
+                  </Show>
+                </>
+              )}
+            </Show>
+            <Show when={input.spec}>
+              {(spec) => (
+                <Button size="small" variant="ghost-danger" onClick={() => remove(input.name, spec())}>
+                  {language.t("settings.plugins.remove")}
+                </Button>
+              )}
+            </Show>
+          </div>
         </Show>
       </div>
     )
@@ -206,7 +233,15 @@ function OwnServerPlugins(props: { plugins: readonly PluginInfo[] }) {
   return (
     <>
       <SettingsList variant="catalog">
-        <For each={props.plugins}>{(plugin) => row({ id: plugin.id, name: pluginLabel(plugin) })}</For>
+        <For each={props.plugins}>
+          {(plugin) =>
+            row({
+              id: plugin.id,
+              name: pluginLabel(plugin),
+              spec: plugin.source.type === "package" ? plugin.source.target : undefined,
+            })
+          }
+        </For>
         <For each={unnamed()}>{(id) => row({ id, name: id })}</For>
         <For each={failedBuiltins()}>{(id) => row({ id, name: id, builtin: true })}</For>
       </SettingsList>

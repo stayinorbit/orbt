@@ -26,7 +26,7 @@ export type SettingsProjectTab = "general" | "workspaces" | "extensions"
 
 type SettingsViewState = {
   target?: string
-  subtab?: "mcps" | "plugins" | "skills" | "lsps"
+  subtab?: "mcps" | "plugins" | "skills" | "lsps" | "marketplace"
   searchActivation?: number
 }
 
@@ -71,6 +71,7 @@ const subtabs: Record<NonNullable<SettingsView["subtab"]>, true> = {
   plugins: true,
   skills: true,
   lsps: true,
+  marketplace: true,
 }
 
 export function parseSettingsView(
@@ -84,6 +85,10 @@ export function parseSettingsView(
   const project = params.get("project")
   const subtab = params.get("subtab")
   const nested = subtab && isSubtab(subtab) && tab === "extensions" ? subtab : undefined
+
+  // The Marketplace installs globally, so a project link to it opens the root Extensions page.
+  if (project && server && tab === "extensions" && nested === "marketplace")
+    return { type: "root", tab: "extensions", server, subtab: "marketplace", ...transient }
 
   if (project && server && isProjectTab(tab))
     return { type: "project", server, project, tab, subtab: nested, ...transient }

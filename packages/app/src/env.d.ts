@@ -12,6 +12,9 @@ interface ImportMetaEnv {
 
   /** The Orbt Hub base URL. Defaults to https://hub.orbt.dev when unset. */
   readonly VITE_HUB_URL?: string
+
+  /** The site that publishes the plugin registry. Defaults to https://orbt.dev when unset. */
+  readonly VITE_ORBT_SITE_URL?: string
 }
 
 interface ImportMeta {

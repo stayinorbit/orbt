@@ -19,6 +19,9 @@ const execFileAsync = promisify(execFile)
 // The first `--version` after an update can take several seconds while antivirus scans the executable.
 const RUN_TIMEOUT_MS = 30_000
 
+// A plugin command installs or removes a package through npm, which waits on the network.
+const PLUGIN_TIMEOUT_MS = 300_000
+
 export interface Resolved {
   readonly version: string
   readonly command: readonly string[]
@@ -28,6 +31,8 @@ export interface Resolved {
 export interface Interface {
   readonly resolve: Effect.Effect<Resolved>
   readonly install: Effect.Effect<string, Error>
+  /** Runs the bundled CLI with these arguments and returns its standard output. */
+  readonly run: (args: readonly string[], timeoutMs?: number) => Effect.Effect<string, Error>
 }
 
 export class Service extends Context.Service<Service, Interface>()("opencode/desktop/DesktopCli") {}
@@ -53,9 +58,30 @@ export const layer = Layer.effect(
       return path.join(home, ".orbt", "bin", "orbt")
     })
 
-    return Service.of({ resolve, install })
+    // Installing or removing a plugin runs npm, which can take minutes on a slow network.
+    const run = (args: readonly string[], timeoutMs = PLUGIN_TIMEOUT_MS) =>
+      Effect.gen(function* () {
+        const cli = yield* resolve
+        const [binary, ...prefix] = cli.command
+
+        const result = yield* Effect.tryPromise({
+          try: () => execFileAsync(binary, [...prefix, ...args], { windowsHide: true, timeout: timeoutMs }),
+          catch: (cause) => cliError(cause),
+        })
+
+        return result.stdout.trim()
+      })
+
+    return Service.of({ resolve, install, run })
   }),
 )
+
+function cliError(cause: unknown) {
+  const output = Option.getOrUndefined(Schema.decodeUnknownOption(ExecFailure)(cause))
+  const stderr = output?.stderr?.trim()
+
+  return new Error(stderr || (cause instanceof Error ? cause.message : String(cause)))
+}
 
 const make = Effect.fn("DesktopCli.resolve")(function* () {
   const development = !app.isPackaged && process.env.ORBT_DESKTOP_CLI_DEV

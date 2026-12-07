@@ -114,4 +114,16 @@ export const PluginRpcs = RpcGroup.make(
   Rpc.make("PluginEnable", { payload: { id }, error: PluginFailure }),
   Rpc.make("PluginDisable", { payload: { id }, error: PluginFailure }),
   Rpc.make("PluginReload", { payload: { id }, error: PluginFailure }),
+  // Installs a package through the bundled CLI, which adds it to the global configuration; the app's
+  // own server then lists it and the plugin host follows that listing.
+  Rpc.make("PluginInstall", {
+    payload: { spec: text(500) },
+    success: Schema.Struct({ output: Schema.String }),
+    error: PluginFailure,
+  }),
+  Rpc.make("PluginUninstall", {
+    payload: { spec: text(500) },
+    success: Schema.Struct({ output: Schema.String }),
+    error: PluginFailure,
+  }),
 )

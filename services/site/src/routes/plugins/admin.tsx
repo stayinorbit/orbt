@@ -1,4 +1,4 @@
-import { Title } from "@solidjs/meta"
+import { Meta, Title } from "@solidjs/meta"
 import "./plugins.css"
 
 /** The maintainer form. Every request it makes carries the token the maintainer enters. */
@@ -118,6 +118,7 @@ export default function PluginsAdmin() {
       </div>
 
       <Title>Maintain plugins · Orbt</Title>
+      <Meta name="robots" content="noindex, nofollow" />
     </main>
   )
 }

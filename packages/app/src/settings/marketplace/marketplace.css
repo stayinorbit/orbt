@@ -1,0 +1,116 @@
+/* The Marketplace as its own settings page: one card per listing, with what the row cannot hold. */
+.marketplace-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.marketplace-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+.marketplace-count {
+  font-size: 11px;
+  color: var(--v2-text-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.marketplace-list {
+  display: flex;
+  flex-direction: column;
+  border-radius: 8px;
+  background-color: var(--v2-background-bg-layer-01);
+  box-shadow: inset 0 0 0 0.5px var(--v2-border-border-muted);
+}
+
+.marketplace-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-bottom: 0.5px solid var(--v2-border-border-base);
+}
+
+.marketplace-card:last-child {
+  border-bottom: none;
+}
+
+.marketplace-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.marketplace-card-actions {
+  display: flex;
+  flex-shrink: 0;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+
+.marketplace-description {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--v2-text-text-muted);
+}
+
+.marketplace-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.marketplace-fact {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.marketplace-fact dt {
+  color: var(--v2-text-text-faint);
+}
+
+.marketplace-fact dd {
+  margin: 0;
+  color: var(--v2-text-text-base);
+  overflow-wrap: anywhere;
+}
+
+.marketplace-mono {
+  font-family: ui-monospace, "IBM Plex Mono", monospace;
+  font-size: 11px;
+}
+
+.marketplace-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.marketplace-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 720px) {
+  .marketplace-card-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .marketplace-card-actions {
+    justify-content: flex-start;
+  }
+}

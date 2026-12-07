@@ -49,6 +49,15 @@ describe("settings route", () => {
     })
   })
 
+  test("opens a project's link to the Marketplace on the Marketplace page", () => {
+    expect(parseSettingsView("?server=local&project=%2Fwork&tab=extensions&subtab=marketplace")).toEqual({
+      type: "root",
+      tab: "marketplace",
+      server: "local",
+      subtab: undefined,
+    })
+  })
+
   test("keeps search reveal state transient", () => {
     expect(
       parseSettingsView("?server=local&project=%2Fwork&tab=extensions&subtab=plugins", {

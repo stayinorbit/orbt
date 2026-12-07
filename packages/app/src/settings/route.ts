@@ -10,6 +10,7 @@ export type SettingsRootTab =
   | "providers"
   | "models"
   | "extensions"
+  | "marketplace"
   | "servers"
   | "experimental"
   | "about"
@@ -20,7 +21,7 @@ declare const pluginTab: unique symbol
 export type SettingsPluginTab = string & { readonly [pluginTab]: true }
 
 /** Root pages that show one server's settings: the selected server, or the default one. */
-export type SettingsServerTab = "projects" | "workspaces" | "providers" | "models" | "extensions"
+export type SettingsServerTab = "projects" | "workspaces" | "providers" | "models" | "extensions" | "marketplace"
 
 export type SettingsProjectTab = "general" | "workspaces" | "extensions"
 
@@ -55,6 +56,7 @@ const rootTabs: Record<SettingsRootTab, true> = {
   providers: true,
   models: true,
   extensions: true,
+  marketplace: true,
   servers: true,
   experimental: true,
   about: true,
@@ -86,9 +88,9 @@ export function parseSettingsView(
   const subtab = params.get("subtab")
   const nested = subtab && isSubtab(subtab) && tab === "extensions" ? subtab : undefined
 
-  // The Marketplace installs globally, so a project link to it opens the root Extensions page.
+  // The Marketplace installs globally, so a project link to it opens its own root page.
   if (project && server && tab === "extensions" && nested === "marketplace")
-    return { type: "root", tab: "extensions", server, subtab: "marketplace", ...transient }
+    return { type: "root", tab: "marketplace", server, ...transient }
 
   if (project && server && isProjectTab(tab))
     return { type: "project", server, project, tab, subtab: nested, ...transient }

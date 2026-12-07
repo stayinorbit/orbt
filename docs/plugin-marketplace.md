@@ -1,10 +1,44 @@
 # Plugin marketplace
 
-Status: design. Not built.
+Status: P0 built on the site (section 0). P1 and P2 are design.
 
 A marketplace for **plugins**, not skills. Skills are text a model reads; plugins are
 code that runs in the server, the Electron main process, the app window, and the TUI.
 That difference decides almost everything below.
+
+## 0. P0 as built: the site is the registry, not Hub
+
+Hub is not involved. The registry is one JSON file the site owns, so the first version
+ships without a new service, a database, or an upload flow.
+
+- **Registry.** `services/site/data/plugins.json` holds `{ plugins: Listing[] }`.
+  `src/plugins/schema.ts` validates every read and write; a listing is
+  `id, name, summary, package, version, publisher, categories` plus optional
+  `description, homepage, repository, icon, os, permissions, featured, publishedAt`.
+- **Storage.** `src/plugins/store.ts` reads the GitHub Contents API when
+  `GITHUB_TOKEN` and `PLUGIN_REGISTRY_REPO` are bound (production), the local file in
+  development, and the bundled snapshot as the last fallback, so an outage never empties
+  the Marketplace. A write commits to the repository with a `sha` guard; a conflicting
+  edit fails instead of overwriting.
+- **Public pages.** `/plugins` renders the list from `/plugins.json`, which is the
+  document the app reads too. Cards are built from text, never from HTML.
+- **Maintainers.** `/plugins/admin` is a static shell plus one island; every request it
+  makes goes to `/api/plugins` with a bearer token. `PLUGIN_ADMIN_TOKEN` is the only
+  gate: without it the API answers 503, and a wrong token answers 401. The token is
+  compared without an early exit and kept in `sessionStorage`, never in the page.
+- **App.** Settings → Extensions → Marketplace lists the same registry. Install pins the
+  published version (`package@version`) and runs the bundled CLI through new desktop RPCs
+  (`PluginInstall`, `PluginUninstall` → `DesktopCli` → `plugin add|remove`); the app's
+  own server sees the config change and the plugin host follows `plugin.updated`.
+  Installed listings show Remove in both Marketplace and Plugins. Browsers have no CLI, so
+  the tab links to the site instead.
+- **Not yet.** No integrity pinning, lockfile, provenance, revocation, update state,
+  permissions disclosure, or feature flag. P0 is a curated shelf for a repository the
+  team controls, so review happens in the pull request the registry write creates.
+
+Secrets on the site Worker: `PLUGIN_ADMIN_TOKEN`, `GITHUB_TOKEN`,
+`PLUGIN_REGISTRY_REPO` (`owner/name`), optionally `PLUGIN_REGISTRY_PATH` (default
+`services/site/data/plugins.json`) and `PLUGIN_REGISTRY_BRANCH` (default `main`).
 
 ## 1. The constraint that shapes the design
 
@@ -350,9 +384,9 @@ the P0 shelf is curated and reviewed.
 
 - npm scope: first-party plugins under `@opencode/*` (the packages' scope) or a separate
   `orbt` scope? The listing id should not change when the scope does.
-- Does the marketplace live on Hub or on the site? Hub already has projects, handles,
-  tokens, and upload; the site is the public face. Recommendation: Hub owns data and auth,
-  the site renders public pages from the same API.
+- Does the marketplace live on Hub or on the site? P0 answers it for now: the site owns
+  the registry and the maintainer page (section 0). Hub still fits P1, where listings need
+  accounts, handles, upload and review; the site would render from the same API.
 - Do install counts come from the app (opt-in telemetry) or from npm downloads? npm's are
   free and already public. Use those at P0 and stop there.
 - Does a permission change require re-review, or only a warning on update? Recommendation:

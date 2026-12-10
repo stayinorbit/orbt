@@ -74,27 +74,7 @@
       "visible": true
     },
     {
-      "id": "products",
-      "visible": true
-    },
-    {
-      "id": "data",
-      "visible": true
-    },
-    {
-      "id": "console",
-      "visible": true
-    },
-    {
-      "id": "models",
-      "visible": true
-    },
-    {
-      "id": "subscriptions",
-      "visible": true
-    },
-    {
-      "id": "enterprise",
+      "id": "desktop",
       "visible": true
     },
     {

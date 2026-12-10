@@ -183,12 +183,7 @@ export function normalizeHomeOrder(saved: readonly string[]) {
 // Design mode edits the list (settings navConfig): order, visibility and labels.
 export const navDefaults = [
   { id: "docs", visible: true },
-  { id: "products", visible: true },
-  { id: "data", visible: true },
-  { id: "console", visible: true },
-  { id: "models", visible: true },
-  { id: "subscriptions", visible: true },
-  { id: "enterprise", visible: true },
+  { id: "desktop", visible: true },
   { id: "changelog", visible: false },
   { id: "github", visible: false },
 ] as const

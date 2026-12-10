@@ -239,7 +239,7 @@ export const dict = {
   "dialog.model.favorite": "Favorite",
   "dialog.model.unfavorite": "Unfavorite",
 
-  "dialog.model.unpaid.freeModels.title": "Free models provided by Orbt",
+  "dialog.model.unpaid.freeModels.title": "Free models provided by OpenCode",
   "dialog.model.unpaid.addMore.title": "Add more models from popular providers",
   "dialog.model.unpaid.viewMoreProviders": "See 70+ more providers",
 
@@ -256,7 +256,7 @@ export const dict = {
   "provider.connect.breadcrumb.label": "Connect steps",
   "provider.connect.methods.description": "Choose how to connect {{provider}}.",
   "provider.connect.opencode.name": "OpenCode Console",
-  "provider.connect.opencode.freeName": "Orbt Free",
+  "provider.connect.opencode.freeName": "OpenCode Free",
   "provider.connect.console.retry": "Try again",
   "provider.connect.console.serviceKeyDescription": "Connect using a service-account API key from OpenCode Console.",
   "provider.connect.console.instructions":

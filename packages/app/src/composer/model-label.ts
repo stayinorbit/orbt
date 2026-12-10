@@ -43,7 +43,7 @@ export function composerProviderName(
       (item.integrationID ?? item.id) === provider.canonical,
   )
 
-  return direct ? `Orbt / ${name}` : name
+  return direct ? `OpenCode / ${name}` : name
 }
 
 export function composerModelLabels(

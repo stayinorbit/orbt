@@ -4385,6 +4385,13 @@ export type SkillListInput = { readonly location?: { readonly directory?: string
 
 export type SkillListOutput = { location: LocationPublicRef; data: Array<SkillInfo> }
 
+export type ExperimentalSkillRemoveInput = {
+  readonly skillID: string
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+
+export type ExperimentalSkillRemoveOutput = void
+
 export type RpcCallInput = {
   readonly rpcID: string
   readonly method: string
@@ -5068,6 +5075,12 @@ export type FileUnwatchInput = ExperimentalFileUnwatchInput
 
 /** @deprecated Use `ExperimentalFileUnwatchOutput`. Removed in the next minor. */
 export type FileUnwatchOutput = ExperimentalFileUnwatchOutput
+
+/** @deprecated Use `ExperimentalSkillRemoveInput`. Removed in the next minor. */
+export type SkillRemoveInput = ExperimentalSkillRemoveInput
+
+/** @deprecated Use `ExperimentalSkillRemoveOutput`. Removed in the next minor. */
+export type SkillRemoveOutput = ExperimentalSkillRemoveOutput
 
 /** @deprecated Use `ExperimentalVcsRestoreInput`. Removed in the next minor. */
 export type VcsRestoreInput = ExperimentalVcsRestoreInput

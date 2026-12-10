@@ -2050,6 +2050,22 @@ export type SkillListOperation<E = never> = (input?: SkillListInput) => Effect.E
 
 export interface SkillApi<E = never> {
   readonly list: SkillListOperation<E>
+
+  /** @deprecated Use `client.experimental.skill.remove`. Removed in the next minor. */
+  readonly remove: ExperimentalSkillRemoveOperation<E>
+}
+
+export type ExperimentalSkillRemoveInput = {
+  readonly skillID: Skill.ID
+  readonly location?: { readonly directory?: string | undefined } | undefined
+}
+export type ExperimentalSkillRemoveOutput = void
+export type ExperimentalSkillRemoveOperation<E = never> = (
+  input: ExperimentalSkillRemoveInput,
+) => Effect.Effect<ExperimentalSkillRemoveOutput, E>
+
+export interface ExperimentalSkillApi<E = never> {
+  readonly remove: ExperimentalSkillRemoveOperation<E>
 }
 
 export type RpcCallInput = {
@@ -3034,6 +3050,15 @@ export type FileUnwatchOutput = ExperimentalFileUnwatchOutput
 /** @deprecated Use `ExperimentalFileUnwatchOperation`. Removed in the next minor. */
 export type FileUnwatchOperation<E = never> = ExperimentalFileUnwatchOperation<E>
 
+/** @deprecated Use `ExperimentalSkillRemoveInput`. Removed in the next minor. */
+export type SkillRemoveInput = ExperimentalSkillRemoveInput
+
+/** @deprecated Use `ExperimentalSkillRemoveOutput`. Removed in the next minor. */
+export type SkillRemoveOutput = ExperimentalSkillRemoveOutput
+
+/** @deprecated Use `ExperimentalSkillRemoveOperation`. Removed in the next minor. */
+export type SkillRemoveOperation<E = never> = ExperimentalSkillRemoveOperation<E>
+
 /** @deprecated Use `ExperimentalVcsRestoreInput`. Removed in the next minor. */
 export type VcsRestoreInput = ExperimentalVcsRestoreInput
 
@@ -3092,6 +3117,7 @@ export interface AppApi<E = never> {
     readonly integration: ExperimentalIntegrationApi<E>
     readonly mcp: ExperimentalMcpApi<E>
     readonly file: ExperimentalFileApi<E>
+    readonly skill: ExperimentalSkillApi<E>
     readonly vcs: ExperimentalVcsApi<E>
     readonly migration: ExperimentalMigrationApi<E>
     readonly usage: ExperimentalUsageApi<E>

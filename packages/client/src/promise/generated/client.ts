@@ -207,6 +207,8 @@ import type {
   CommandListOutput,
   SkillListInput,
   SkillListOutput,
+  ExperimentalSkillRemoveInput,
+  ExperimentalSkillRemoveOutput,
   RpcCallInput,
   RpcCallOutput,
   EventSubscribeInput,
@@ -1363,6 +1365,20 @@ export function make(options: ClientOptions) {
               path: `/api/experimental/fs/watch`,
               query: { location: input["location"] },
               body: { path: input["path"] },
+              successStatus: 204,
+              declaredStatuses: [400, 401, 404],
+              empty: true,
+            },
+            requestOptions,
+          ),
+      },
+      skill: {
+        remove: (input: ExperimentalSkillRemoveInput, requestOptions?: RequestOptions) =>
+          request<ExperimentalSkillRemoveOutput>(
+            {
+              method: "DELETE",
+              path: `/api/experimental/skill/${encodeURIComponent(input.skillID)}`,
+              query: { location: input["location"] },
               successStatus: 204,
               declaredStatuses: [400, 401, 404],
               empty: true,
@@ -2782,6 +2798,11 @@ export function make(options: ClientOptions) {
       watch: client.experimental.file.watch,
       /** @deprecated Use `client.experimental.file.unwatch`. Removed in the next minor. */
       unwatch: client.experimental.file.unwatch,
+    },
+    skill: {
+      ...client.skill,
+      /** @deprecated Use `client.experimental.skill.remove`. Removed in the next minor. */
+      remove: client.experimental.skill.remove,
     },
     vcs: {
       ...client.vcs,

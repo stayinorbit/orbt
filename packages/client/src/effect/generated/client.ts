@@ -209,6 +209,8 @@ import type {
   CommandListOutput,
   SkillListInput,
   SkillListOutput,
+  ExperimentalSkillRemoveInput,
+  ExperimentalSkillRemoveOutput,
   RpcCallInput,
   RpcCallOutput,
   EventSubscribeInput,
@@ -1406,6 +1408,17 @@ const EndpointSkillList = (raw: RawClient["server.skill"]) => (input?: SkillList
 
 const adaptGroupSkill = (raw: RawClient["server.skill"]) => ({ list: EndpointSkillList(raw) })
 
+const EndpointExperimentalSkillRemove = (raw: RawClient["server.skill"]) => (input: ExperimentalSkillRemoveInput) =>
+  preserveEffect<ExperimentalSkillRemoveOutput>()(
+    raw["skill.remove"]({ params: { skillID: input["skillID"] }, query: { location: input["location"] } }).pipe(
+      Effect.mapError(mapClientError),
+    ),
+  )
+
+const adaptGroupExperimentalSkill = (raw: RawClient["server.skill"]) => ({
+  remove: EndpointExperimentalSkillRemove(raw),
+})
+
 const EndpointRpcCall = (raw: RawClient["server.rpc"]) => (input: RpcCallInput) =>
   preserveEffect<RpcCallOutput>()(
     raw["rpc.call"]({
@@ -1989,6 +2002,7 @@ const adaptClient = (raw: RawClient) => {
       integration: adaptGroupExperimentalIntegration(raw["server.integration"]),
       mcp: adaptGroupExperimentalMcp(raw["server.mcp"]),
       file: adaptGroupExperimentalFile(raw["server.fs"]),
+      skill: adaptGroupExperimentalSkill(raw["server.skill"]),
       vcs: adaptGroupExperimentalVcs(raw["server.vcs"]),
       migration: adaptGroupExperimentalMigration(raw["server.migration"]),
       usage: adaptGroupExperimentalUsage(raw["server.usage"]),
@@ -2092,6 +2106,11 @@ const adaptClient = (raw: RawClient) => {
       watch: client.experimental.file.watch,
       /** @deprecated Use `client.experimental.file.unwatch`. Removed in the next minor. */
       unwatch: client.experimental.file.unwatch,
+    },
+    skill: {
+      ...client.skill,
+      /** @deprecated Use `client.experimental.skill.remove`. Removed in the next minor. */
+      remove: client.experimental.skill.remove,
     },
     vcs: {
       ...client.vcs,

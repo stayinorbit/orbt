@@ -1,0 +1,17 @@
+{
+  "skills": [
+    {
+      "name": "code-coach",
+      "version": "1.0.0",
+      "files": [
+        "SKILL.md",
+        "references/builds.md",
+        "references/coaching.md",
+        "references/curriculum.md",
+        "references/workspace.md",
+        "scripts/coach.mjs",
+        "scripts/selftest.mjs"
+      ]
+    }
+  ]
+}

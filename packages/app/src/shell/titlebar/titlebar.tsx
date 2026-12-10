@@ -38,6 +38,7 @@ import { displayName } from "@opencode/ui/project-avatar"
 import { ActivityRing } from "@opencode/ui/activity-ring"
 import { RecentlyClosedTabsMenu } from "./recently-closed-tabs-menu"
 import { useSettingsDialog } from "@/settings/command"
+import { useMarketplaceCommand } from "@/marketplace/command"
 import { TitlebarItems, useTitlebarItems } from "@/runtime/plugin/titlebar-items"
 import { homeProjectDirectories } from "@/shell/layout/helpers"
 import { addProjects } from "@/home/projects/add"
@@ -85,6 +86,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
   const settings = useSettings()
 
   const openSettings = useSettingsDialog()
+  const openMarketplace = useMarketplaceCommand()
   const pickDirectory = useDirectoryPicker()
   const dialog = useDialog()
   const location = useLocation()
@@ -285,6 +287,7 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                 }
 
                 case "settings":
+                case "marketplace":
                 case "connect":
                 case "components":
                 case "home": {
@@ -851,6 +854,19 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                             <div class="flex w-full shrink-0 flex-col gap-[3px]">
                               <Show when={!homeInSidebarHeader()}>{homeButton(true)}</Show>
                               {searchButton(true)}
+                              <button
+                                type="button"
+                                data-titlebar-tab-action
+                                data-action="vertical-tabs-marketplace"
+                                data-state={layout.route().type === "marketplace" ? "pressed" : undefined}
+                                class="group flex h-7 w-full shrink-0 items-center gap-2 rounded-[6px] px-2 text-[13px] leading-4 text-v2-text-text-faint hover:text-v2-text-text-base data-[state=pressed]:text-v2-text-text-base"
+                                onClick={openMarketplace}
+                                aria-label={language.t("settings.tab.marketplace")}
+                                aria-pressed={layout.route().type === "marketplace"}
+                              >
+                                <Icon name="extensions" class="shrink-0" />
+                                <span class="min-w-0 truncate">{language.t("settings.tab.marketplace")}</span>
+                              </button>
                               <RecentlyClosedTabsMenu
                                 vertical
                                 onNewTab={openNewTab}
@@ -892,6 +908,19 @@ export function Titlebar(props: { verticalTabs?: { mount?: HTMLElement } }) {
                 </Show>
                 <Show when={!props.verticalTabs}>
                   <div class="relative z-20 flex shrink-0 items-center justify-end gap-1 overflow-visible">
+                    <Tooltip placement="bottom" value={language.t("settings.tab.marketplace")} class="shrink-0">
+                      <IconButton
+                        type="button"
+                        variant="ghost-muted"
+                        size="large"
+                        class="!w-9 shrink-0"
+                        icon={<Icon name="extensions" />}
+                        state={layout.route().type === "marketplace" ? "pressed" : undefined}
+                        onClick={openMarketplace}
+                        aria-label={language.t("settings.tab.marketplace")}
+                        aria-pressed={layout.route().type === "marketplace"}
+                      />
+                    </Tooltip>
                     <TitlebarItems items={titlebarItems} />
                   </div>
                 </Show>

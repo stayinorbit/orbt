@@ -23,17 +23,15 @@ describe("static routes", () => {
   })
 
   test("match their pages' addresses and nothing else", () => {
-    expect(staticPath("/brand")).toBe("/brand")
     expect(staticPath("/legal")).toBe("/legal")
     expect(staticPath("/legal/privacy-policy")).toBe("/legal/privacy-policy")
-    expect(staticPath("/changelog/v1.2.3")).toBe("/changelog/:tag")
-    expect(staticPath("/changelog")).toBe("/changelog")
     expect(staticPath("/")).toBe("/")
-    expect(staticPath("/desktop")).toBe("/desktop")
-    expect(staticPath("/font")).toBe("/font")
+    expect(staticPath("/plugins")).toBe("/plugins")
+    expect(staticPath("/plugins/admin")).toBe("/plugins/admin")
     expect(staticPath("/nope")).toBeUndefined()
     expect(staticPath("/legal/nope/deeper")).toBeUndefined()
-    expect(staticPath("/brand/extra")).toBeUndefined()
+    expect(staticPath("/desktop")).toBeUndefined()
+    expect(staticPath("/brand")).toBeUndefined()
   })
 
   test("a trailing *rest matches the rest of the path, as the API routes' patterns do", () => {

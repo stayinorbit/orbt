@@ -10,10 +10,6 @@ import { brandContent, brandMarkdown } from "~/lib/brand-content"
 import { brandAssets } from "~/lib/media"
 import type { ChangelogRelease } from "~/lib/changelog"
 import { changelogTimeline } from "~/lib/changelog-notes"
-import { latestDocs } from "~/docs/config"
-import { docsHref, docsSections } from "~/docs/lib/navigation"
-import { v1DocsUrl } from "~/lib/docs"
-import { docsIntro, docsToc } from "~/lib/docs-content"
 import { downloadContent } from "~/lib/download-content"
 import { fontContent } from "~/lib/font-content"
 import { homeContent } from "~/lib/home-content"
@@ -218,41 +214,6 @@ export function buildSearchIndex(
       }),
     )
 
-  // Every docs page (src/docs/lib/navigation.ts), served by this Worker at /docs, so they open in
-  // place on any deployment. The docs are English, so their links never take a locale prefix.
-  const docs: SearchItem[] = [
-    ...docsToc.map((entry) => ({
-      id: `docs:intro#${entry.id}`,
-      group: "Docs" as const,
-      title: entry.label,
-      context: "Docs › Intro",
-      body: docsBody(entry.id),
-      href: `${docsHref("index", latestDocs)}#${entry.id}`,
-      target: { id: entry.id },
-    })),
-    ...docsSections.flatMap((section) =>
-      section.groups.flatMap((group) =>
-        group.items.map((item) => ({
-          id: `docs:${item.slug}`,
-          group: "Docs" as const,
-          // A section's first page is its intro: "CLI docs" rather than a second "Intro".
-          title: item.slug === section.landingSlug && section.key !== "docs" ? `${section.title} docs` : item.title,
-          context: docsHref(item.slug, latestDocs),
-          body: item.slug === "index" ? docsIntro.lead : undefined,
-          href: docsHref(item.slug, latestDocs),
-        })),
-      ),
-    ),
-    {
-      id: "docs:v1",
-      group: "Docs" as const,
-      title: "V1 docs",
-      context: v1DocsUrl(),
-      keywords: "v1 legacy old docs",
-      href: v1DocsUrl(),
-    },
-  ]
-
   const actions: SearchItem[] = [
     {
       id: "action:theme",
@@ -304,7 +265,6 @@ export function buildSearchIndex(
     ...pressSections,
     ...brandSections,
     ...legalSections,
-    ...docs,
     ...actions,
   ]
 }
@@ -430,15 +390,3 @@ function stripTags(html: string) {
   return html.replace(/<[^>]+>/g, "")
 }
 
-function docsBody(id: string) {
-  const bodies: Record<string, string> = {
-    cli: docsIntro.cli.map(plainRich).join(" "),
-    desktop: docsIntro.desktop,
-    web: plainRich(docsIntro.web.lead),
-    docker: plainRich(docsIntro.docker),
-    connect: docsIntro.connect.map(plainRich).join(" "),
-    customize: plainRich(docsIntro.customize),
-    learn: plainRich(docsIntro.learn),
-  }
-  return bodies[id]
-}

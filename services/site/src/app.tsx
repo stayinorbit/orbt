@@ -19,22 +19,7 @@ import { viewportContent } from "~/lib/viewport"
 import "~/component/site/popstate"
 
 // Pages that set their own og:image.
-const shareImagePages = [
-  "/",
-  "/desktop",
-  "/terminal",
-  "/mobile",
-  "/sdk",
-  "/mini",
-  "/product/browse",
-  "/product",
-  "/docs",
-  "/changelog",
-  "/brand",
-  "/font",
-  "/press",
-  "/zen",
-]
+const shareImagePages = ["/"]
 const ownShareImage = (path: string) =>
   shareImagePages.includes(path) || path.startsWith("/legal") || path.startsWith("/changelog/")
 // Pages that set their own description.

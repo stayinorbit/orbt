@@ -1,6 +1,4 @@
 import { config } from "~/config"
-import { deviceOrder, productPages } from "./product-data"
-import { docsUrl } from "~/lib/docs"
 import type { Translate } from "~/i18n"
 
 /** The sidebar and footer links, shared by the layout and the Markdown versions of the pages. */
@@ -10,70 +8,42 @@ export function siteLinks(t: Translate, route: (path: string) => string) {
     // show by default). Design mode reorders, hides and renames them (settings navConfig); the links
     // stay fixed. Items that leave the site carry the arrow.
     nav: [
-      { id: "docs", label: t("nav.docs"), href: route(docsUrl()), demo: undefined as string | undefined },
-      { id: "desktop", label: "Desktop", href: route("/desktop"), demo: undefined as string | undefined },
-      { id: "changelog", label: t("footer.changelog"), href: route("/changelog"), demo: undefined as string | undefined },
-      { id: "github", label: t("nav.github"), href: config.github.repoUrl, external: true, arrow: true, demo: undefined as string | undefined },
+      { id: "download", label: "Download", href: route("/"), demo: undefined as string | undefined },
+      { id: "plugins", label: "Plugins", href: route("/plugins"), demo: undefined as string | undefined },
+      {
+        id: "github",
+        label: t("nav.github"),
+        href: config.github.repoUrl,
+        external: true,
+        arrow: true,
+        demo: undefined as string | undefined,
+      },
     ],
     // The GitHub mark in the top-right corner (site.tsx), outside the numbered nav.
     github: { label: t("nav.github"), href: config.github.repoUrl },
     secondary: [
-      // Settings › Footer links: "community" (default) drops X and names Discord "Community".
-      { label: t("footer.x"), href: config.social.twitter, external: true, social: true },
-      { label: t("footer.discord"), href: config.social.discord, community: t("site.footer.community") },
-      { label: t("footer.changelog"), href: route("/changelog") },
-      { label: t("site.footer.press"), href: route("/press") },
-      { label: t("legal.brand"), href: route("/brand") },
+      { label: "Plugins", href: route("/plugins") },
+      { label: t("site.footer.releases"), href: `${config.github.repoUrl}/releases`, external: true },
       { label: t("site.footer.legal"), href: route("/legal") },
-      // Orbt Hub: community hub for sharing projects and posts. Served at the site's origin.
-      { label: "Orbt Hub", href: route("/hub") },
+      { label: t("legal.privacy"), href: route("/legal/privacy-policy") },
+      { label: t("legal.terms"), href: route("/legal/terms-of-service") },
     ],
     status: { label: t("site.footer.status"), href: "https://status.opencode.ai" },
-    // Settings › Footer › columns: the open source project first, Anomaly's products last.
+    // Settings > Footer > columns.
     columns: [
       {
-        title: t("site.nav.product"),
-        links: deviceOrder(productPages).map((product) => ({ label: product.name, href: route(`/${product.slug}`) })),
-      },
-      {
-        title: t("site.footer.resources"),
+        title: "Orbt",
         links: [
-          { label: t("nav.docs"), href: route(docsUrl()) },
-          { label: t("footer.changelog"), href: route("/changelog") },
-          { label: t("nav.data"), href: route("/data") },
-          { label: t("nav.free"), href: route("/product") },
-          { label: t("site.footer.press"), href: route("/press") },
-          { label: t("legal.brand"), href: route("/brand") },
-        ],
-      },
-      {
-        title: t("site.footer.community"),
-        links: [
+          { label: "Download", href: route("/") },
+          { label: "Plugins", href: route("/plugins") },
           { label: t("nav.github"), href: config.github.repoUrl, external: true },
           { label: t("site.footer.releases"), href: `${config.github.repoUrl}/releases`, external: true },
-          {
-            label: t("site.footer.contributing"),
-            href: `${config.github.repoUrl}/blob/dev/CONTRIBUTING.md`,
-            external: true,
-          },
-          { label: t("site.footer.security"), href: `${config.github.repoUrl}/blob/dev/SECURITY.md`, external: true },
-          // Settings › Footer links applies here too, as in the list footer.
-          { label: t("footer.discord"), href: config.social.discord, community: t("site.footer.community") },
-          { label: t("footer.x"), href: config.social.twitter, external: true, social: true },
-          { label: "Orbt Hub", href: route("/hub") },
         ],
       },
       {
-        title: t("site.footer.moreOpenSource"),
-        links: anomalyApps.map((app) => ({ label: app.name, ...appLink(app, route) })),
-      },
-      {
-        title: "Anomaly",
+        title: t("site.footer.legal"),
         links: [
-          { label: t("site.nav.console"), href: "/console" },
-          { label: "Orbt Models", href: "/console/models" },
-          { label: t("site.nav.subscriptions"), href: "/console/go" },
-          { label: t("nav.enterprise"), href: "/console/enterprise" },
+          { label: t("site.footer.legal"), href: route("/legal") },
           { label: t("legal.privacy"), href: route("/legal/privacy-policy") },
           { label: t("legal.terms"), href: route("/legal/terms-of-service") },
         ],

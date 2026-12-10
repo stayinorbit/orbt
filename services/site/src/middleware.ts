@@ -25,17 +25,14 @@ import { legacyRedirect } from "~/lib/legacy"
 import { metaResponse } from "~/lib/meta"
 import { setSecurityHeaders } from "~/lib/security-headers"
 import { noindexDev } from "~/lib/noindex"
-import { docsMiddleware } from "~/docs/middleware"
 import { staticPages } from "~/static/render"
 
-// dev.opencode.ai's noindex header on every response (lib/noindex.ts), then the docs (everything
-// under /docs and /v1/docs, and the V1 docs' old host, docs/middleware.ts), then the page middleware, then the HTML cache headers and edge
+// dev.opencode.ai's noindex header on every response (lib/noindex.ts), then the page middleware, then the HTML cache headers and edge
 // cache (lib/html-cache.ts), which see the request without its locale, then the page's head links
 // (lib/head-links.ts), inside the cache so cached pages carry them too, then the pages rendered
 // without hydration (static/render.tsx), which answer before the app does.
 export default [
   noindexDev,
-  ...docsMiddleware,
   ...createMiddleware({
     async onRequest(event) {
       // The OAuth client document and the Apple app association, before anything else (lib/meta.ts).
@@ -165,10 +162,10 @@ async function installScript() {
 
 /** Where an old URL (without its locale) lives now, or undefined when it has not moved. */
 function movedPath(pathname: string) {
-  // The download page is gone; its desktop files stay at /download/<channel>/<platform>.
-  if (pathname === "/download" || pathname === "/download/") return "/product"
-  if (pathname === "/download.md") return "/product.md"
-  if (/^\/products(?=$|[/.])/.test(pathname)) return `/product${pathname.slice("/products".length)}`
+  // The pages those URLs named are gone; everything lands on the home page, which carries the downloads.
+  // The desktop files stay at /download/<channel>/<platform> (lib/legacy.ts).
+  if (pathname === "/download" || pathname === "/download/" || pathname === "/download.md") return "/"
+  if (/^\/products(?=$|[/.])/.test(pathname)) return "/"
 }
 
 /** True when the Accept header ranks text/markdown above text/html. Ties go to HTML. */

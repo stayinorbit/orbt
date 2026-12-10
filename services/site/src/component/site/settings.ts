@@ -182,9 +182,8 @@ export function normalizeHomeOrder(saved: readonly string[]) {
 // The primary nav items (ids in links.ts) in their default order, and which show by default.
 // Design mode edits the list (settings navConfig): order, visibility and labels.
 export const navDefaults = [
-  { id: "docs", visible: true },
-  { id: "desktop", visible: true },
-  { id: "changelog", visible: false },
+  { id: "download", visible: true },
+  { id: "plugins", visible: true },
   { id: "github", visible: false },
 ] as const
 export type NavItemId = (typeof navDefaults)[number]["id"]

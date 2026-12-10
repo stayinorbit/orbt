@@ -4,8 +4,6 @@ import copyLogoLight from "../asset/lander/logo-light.svg"
 import copyLogoDark from "../asset/lander/logo-dark.svg"
 import copyWordmarkLight from "../asset/lander/wordmark-light.svg"
 import copyWordmarkDark from "../asset/lander/wordmark-dark.svg"
-import copyBrandAssetsLight from "../asset/lander/brand-assets-light.svg"
-import copyBrandAssetsDark from "../asset/lander/brand-assets-dark.svg"
 
 // SVG files for copying (separate from button icons)
 // Replace these with your actual SVG files for copying
@@ -13,7 +11,7 @@ import copyLogoSvgLight from "../asset/lander/opencode-logo-light.svg"
 import copyLogoSvgDark from "../asset/lander/opencode-logo-dark.svg"
 import copyWordmarkSvgLight from "../asset/lander/opencode-wordmark-light.svg"
 import copyWordmarkSvgDark from "../asset/lander/opencode-wordmark-dark.svg"
-import { A, useNavigate } from "@solidjs/router"
+import { A } from "@solidjs/router"
 import { createMemo, Match, Show, Switch } from "solid-js"
 import { createStore } from "solid-js/store"
 import { createEffect, onCleanup } from "solid-js"
@@ -21,7 +19,6 @@ import { config } from "~/config"
 import { useI18n } from "~/context/i18n"
 import { useLanguage } from "~/context/language"
 import "./header-context-menu.css"
-import { docsUrl } from "~/lib/docs"
 
 const isDarkMode = () => window.matchMedia("(prefers-color-scheme: dark)").matches
 
@@ -37,7 +34,6 @@ const fetchSvgContent = async (svgPath: string): Promise<string> => {
 }
 
 export function Header(props: { zen?: boolean; go?: boolean; hideGetStarted?: boolean }) {
-  const navigate = useNavigate()
   const i18n = useI18n()
   const language = useLanguage()
 
@@ -134,20 +130,15 @@ export function Header(props: { zen?: boolean; go?: boolean; hideGetStarted?: bo
             <img data-slot="copy dark" src={copyWordmarkDark} alt="" />
             {i18n.t("nav.context.copyWordmark")}
           </button>
-          <button class="context-menu-item" onClick={() => navigate(language.route("/brand"))}>
-            <img data-slot="copy light" src={copyBrandAssetsLight} alt="" />
-            <img data-slot="copy dark" src={copyBrandAssetsDark} alt="" />
-            {i18n.t("nav.context.brandAssets")}
-          </button>
         </div>
       </Show>
       <nav data-component="nav-desktop">
         <ul>
           <li>
-            <a href={language.route(docsUrl())}>{i18n.t("nav.docs")}</a>
+            <A href={language.route("/plugins")}>Plugins</A>
           </li>
           <li>
-            <A href={language.route("/desktop")}>Desktop</A>
+            <A href={language.route("/legal")}>Legal</A>
           </li>
           <li>
             <a href={config.github.repoUrl} target="_blank" style="white-space: nowrap;">
@@ -156,7 +147,7 @@ export function Header(props: { zen?: boolean; go?: boolean; hideGetStarted?: bo
           </li>
           <Show when={!props.hideGetStarted}>
             <li>
-              <A href={language.route("/desktop")} data-slot="cta-button">
+              <A href={language.route("/")} data-slot="cta-button">
                 <svg
                   width="18"
                   height="18"
@@ -172,7 +163,7 @@ export function Header(props: { zen?: boolean; go?: boolean; hideGetStarted?: bo
                     stroke-linecap="square"
                   />
                 </svg>
-                Download Desktop
+                Download
               </A>
             </li>
           </Show>
@@ -235,36 +226,11 @@ export function Header(props: { zen?: boolean; go?: boolean; hideGetStarted?: bo
                   </a>
                 </li>
                 <li>
-                  <a href={language.route(docsUrl())}>{i18n.t("nav.docs")}</a>
+                  <A href={language.route("/plugins")}>Plugins</A>
                 </li>
                 <li>
-                  <a href={language.route("/data")}>{i18n.t("nav.data")}</a>
+                  <A href={language.route("/legal")}>Legal</A>
                 </li>
-                <Show when={!props.zen}>
-                  <li>
-                    <A href="/console/models">{i18n.t("nav.zen")}</A>
-                  </li>
-                </Show>
-                <Show when={!props.go}>
-                  <li>
-                    <A href="/console/go">{i18n.t("nav.go")}</A>
-                  </li>
-                </Show>
-                <li>
-                  <A href="/console/enterprise">{i18n.t("nav.enterprise")}</A>
-                </li>
-                <Show when={props.zen || props.go}>
-                  <li>
-                    <a href="/auth">{i18n.t("nav.login")}</a>
-                  </li>
-                </Show>
-                <Show when={!props.hideGetStarted}>
-                  <li>
-                    <A href={language.route("/product")} data-slot="cta-button">
-                      {i18n.t("nav.getStartedFree")}
-                    </A>
-                  </li>
-                </Show>
               </ul>
             </nav>
           </div>

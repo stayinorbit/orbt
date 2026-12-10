@@ -33,6 +33,8 @@ export function shareTags(props: {
 }): ShareTag[] {
   const image = (props.englishOnly ? undefined : props.image.locales?.[props.locale]) ?? props.image
   const video = props.image.video && `${config.baseUrl}${props.image.video}`
+  // No account configured (config.social.twitter is empty) means no twitter:site tag, not a crash.
+  const twitter = config.social.twitter ? `@${new URL(config.social.twitter).pathname.slice(1)}` : undefined
   return [
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: "Orbt" },
@@ -55,7 +57,7 @@ export function shareTags(props: {
         ]
       : []),
     { name: "twitter:card", content: "summary_large_image" },
-    { name: "twitter:site", content: `@${new URL(config.social.twitter).pathname.slice(1)}` },
+    ...(twitter ? [{ name: "twitter:site", content: twitter }] : []),
     { name: "twitter:title", content: props.title },
     { name: "twitter:description", content: props.description },
     { name: "twitter:image", content: `${config.baseUrl}${image.src}` },

@@ -6,7 +6,7 @@ import { navDefaults, normalizeNavConfig } from "~/component/site/settings"
 // only, so a page in another language keeps its translated label (Nov 2026: a rename froze it).
 test("a renamed nav label applies to English pages only", () => {
   const navConfig = normalizeNavConfig(navDefaults, undefined).map((entry) =>
-    entry.id === "docs" ? { ...entry, label: "Handbook" } : entry,
+    entry.id === "plugins" ? { ...entry, label: "Handbook" } : entry,
   )
   const css = navConfigRules(normalizeNavConfig, navSequence, navDefaults, navFlags, { navConfig })
   const rules = css.split("}").filter((rule) => rule.includes("label"))

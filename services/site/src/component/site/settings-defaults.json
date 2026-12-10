@@ -70,16 +70,12 @@
   "navNumbers": "1",
   "navConfig": [
     {
-      "id": "docs",
+      "id": "download",
       "visible": true
     },
     {
-      "id": "desktop",
+      "id": "plugins",
       "visible": true
-    },
-    {
-      "id": "changelog",
-      "visible": false
     },
     {
       "id": "github",

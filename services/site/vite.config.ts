@@ -2,7 +2,6 @@ import { defineConfig, PluginOption } from "vite"
 import { solidStart } from "@solidjs/start/config"
 import { nitro } from "nitro/vite"
 import { fromPathname } from "./src/lib/language"
-import { docs } from "./src/docs/vite"
 import { foldSettingsForProduction } from "./script/fold-settings"
 import { cssVariantsForProduction, devOnlyCss } from "./script/css-variants-plugin"
 import { stylesheetGroups } from "./script/stylesheet-groups"
@@ -72,7 +71,6 @@ export default defineConfig({
     cssVariantsForProduction(),
     stylesheetGroups(),
     staticClient(),
-    docs(),
   ],
   server: {
     allowedHosts: true,

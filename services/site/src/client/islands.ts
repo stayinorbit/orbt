@@ -20,8 +20,6 @@ const islands: {
     when: "near",
     load: () => import("./islands/changelog"),
   },
-  { selector: '[data-site][data-page="press"]', when: "idle", load: () => import("./islands/press") },
-  { selector: '[data-site][data-page="brand"]', when: "idle", load: () => import("./islands/brand") },
   { selector: '[data-slot="agent-rules"]', when: "idle", load: () => import("./islands/agent-rules") },
   { selector: '[data-component="product-hero"]', when: "idle", load: () => import("./islands/product-hero") },
   {
@@ -46,13 +44,6 @@ const islands: {
     selector: '[data-slot="product-download"] > [data-slot="body"]',
     when: "near",
     load: () => import("./islands/download-list"),
-  },
-  // The font page's typewriter, then its plates as they come near (one module, islands/font.tsx).
-  { selector: '[data-component="font-hero"]', when: "idle", load: () => import("./islands/font") },
-  {
-    selector: '[data-component="specimen"] > *, [data-plate="film"]',
-    when: "near",
-    load: () => import("./islands/font"),
   },
   { selector: '[data-component="arcade-404"]', when: "idle", load: () => import("./islands/arcade") },
   { selector: "[data-plugin-registry]", when: "idle", load: () => import("./islands/plugins") },

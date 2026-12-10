@@ -1,19 +1,12 @@
 import { siteLinks } from "~/component/site/links"
 import { navDefaults } from "~/component/site/settings"
 import { translator } from "~/i18n"
-import { docsUrl } from "~/lib/docs"
 
 // What each main nav item is, keyed by its link. An item added to the nav without one still gets
 // its row, just without a description.
 const descriptions: Record<string, string> = {
-  "/product": "desktop, terminal, mobile and SDK",
-  [docsUrl()]: "guides and reference",
-  "/data": "model usage rankings",
-  "/console": "inference, subscriptions and teams",
-  "/console/enterprise": "talk to our team",
-  "/console/models": "models and prices",
-  "/console/go": "from $10/month",
-  "/changelog": "every release",
+  "/": "download Orbt for Windows, Mac and Linux",
+  "/plugins": "extensions for the desktop app",
 }
 
 // Rows the sidebar's secondary nav doesn't have, after it.
@@ -23,9 +16,6 @@ const extra = [
 ]
 
 const secondaryDescriptions: Record<string, string> = {
-  "https://discord.gg/opencode": "chat with the team and other users",
-  "/press": "press kit and facts",
-  "/brand": "logos, colors and usage",
   "/legal": "privacy policy and terms",
   "https://status.opencode.ai": "live system status",
 }
@@ -36,12 +26,9 @@ const secondaryDescriptions: Record<string, string> = {
  */
 function defaultSecondary() {
   const links = siteLinks(translator("en"), (path) => path)
-  return [
-    ...links.secondary
-      .filter((item) => !("social" in item))
-      .map((item) => ({ label: ("community" in item && item.community) || item.label, href: item.href })),
-    links.status,
-  ].map((item) => ({ ...item, description: secondaryDescriptions[item.href] }))
+  return [...links.secondary.map((item) => ({ label: item.label, href: item.href })), links.status].map(
+    (item) => ({ ...item, description: secondaryDescriptions[item.href] }),
+  )
 }
 
 /** The main nav as it shows by default (not a visitor's Design mode edits), in English. */

@@ -62,7 +62,7 @@ export const extensionPages: readonly Extension[] = [
     store: "https://chromewebstore.google.com/detail/mfnicocicmmlkpjnaffgihfjhdgjkdjg",
     product: true,
     hero: true,
-    source: "",
+    source: "https://github.com/anomalyco/browse",
   },
   // {
   //   slug: "ssh",

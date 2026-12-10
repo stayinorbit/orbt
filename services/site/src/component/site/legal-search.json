@@ -42,7 +42,7 @@
       {
         "id": "other-permitted-purposes",
         "title": "Other Permitted Purposes for Processing Personal Data",
-        "body": " In addition, each of the above referenced categories of Personal Data may be collected, used, and disclosed with the government, including law enforcement, or other parties to meet certain legal requirements and enforcing legal terms including: fulfilling our legal obligations under applicable law, regulation, court order or other legal process, such as preventing, detecting and investigating security incidents and potentially illegal or prohibited activities; protecting the rights, property or safety of you, Orbt or another party; enforcing any agreements with you; responding to claims t",
+        "body": " In addition, each of the above referenced categories of Personal Data may be collected, used, and disclosed with the government, including law enforcement, or other parties to meet certain legal requirements and enforcing legal terms including: fulfilling our legal obligations under applicable law, regulation, court order or other legal process, such as preventing, detecting and investigating security incidents and potentially illegal or prohibited activities; protecting the rights, property or safety of you, Orbt or another party; enforcing any agreements with you; responding to claims that ",
         "path": "/legal/privacy-policy",
         "document": "Privacy Policy"
       },
@@ -105,7 +105,7 @@
       {
         "id": "integrations",
         "title": "Integrations with Third-Party Services",
-        "body": " Orbt Console lets a workspace connect third-party services (\"Connected Services\"), such as Slack, Zoom, HubSpot, GitHub, Google Workspace and Microsoft 365, so that its members' Orbt agents can use them. This section explains how we handle data from Connected Services. It supplements the rest of this Privacy Policy and controls where they conflict. What we receive and store. To connect a Connected Service, you sign in with that service and authorize Orbt Console, or you or a workspace administrator enter an API key. We encrypt and store the access and refresh tokens or API keys, a",
+        "body": " Orbt Console lets a workspace connect third-party services (\"Connected Services\"), such as Slack, Zoom, HubSpot, GitHub, Google Workspace and Microsoft 365, so that its members' Orbt agents can use them. This section explains how we handle data from Connected Services. It supplements the rest of this Privacy Policy and controls where they conflict. What we receive and store. To connect a Connected Service, you sign in with that service and authorize Orbt Console, or you or a workspace administrator enter an API key. We encrypt and store the access and refresh tokens or API keys, and any OAuth",
         "path": "/legal/privacy-policy",
         "document": "Privacy Policy"
       },
@@ -917,7 +917,7 @@
       {
         "id": "are-there-restrictions",
         "title": "Are there restrictions in how I can use the Services?",
-        "body": " You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: infringes or violates the intellectual property rights or any other rights of anyone else (including Orbt);violates any law or regulation, including, without limitation, any applicable export control laws, privacy laws or any other purpose not reasonably intended by Orbt;is dangerous, harmful, fraudulent, deceptive, threatening, harassing, defamatory, obscene, or oth",
+        "body": " You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: infringes or violates the intellectual property rights or any other rights of anyone else (including Orbt);violates any law or regulation, including, without limitation, any applicable export control laws, privacy laws or any other purpose not reasonably intended by Orbt;is dangerous, harmful, fraudulent, deceptive, threatening, harassing, defamatory, obscene, or otherwise o",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
@@ -945,7 +945,7 @@
       {
         "id": "what-about-third-party-models",
         "title": "What about Third Party Models?",
-        "body": " The Services enable you to access and use Third Party Models, which are not owned or controlled by Orbt. Your ability to access Third Party Models is contingent on you having API keys or otherwise having the right to access such Third Party Models. Orbt has no control over, and assumes no responsibility for, the content, accuracy, privacy policies, or practices of any providers of Third Party Models. We encourage you to read the terms and conditions and privacy policy of each provider of a Third Party Model that you choose to utilize. By using the Services, you release and hold us har",
+        "body": " The Services enable you to access and use Third Party Models, which are not owned or controlled by Orbt. Your ability to access Third Party Models is contingent on you having API keys or otherwise having the right to access such Third Party Models. Orbt has no control over, and assumes no responsibility for, the content, accuracy, privacy policies, or practices of any providers of Third Party Models. We encourage you to read the terms and conditions and privacy policy of each provider of a Third Party Model that you choose to utilize. By using the Services, you release and hold us harmless fr",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
@@ -1001,7 +1001,7 @@
       {
         "id": "what-if-i-want-to-stop",
         "title": "What if I want to stop using the Services?",
-        "body": " You're free to do that at any time; please refer to our Privacy Policy https://opencode.ai/legal/privacy-policy, as well as the licenses above, to understand how we treat information you provide to us after you have stopped using our Services. Orbt is also free to terminate (or suspend access to) your use of the Services for any reason in our discretion, including your breach of these Terms. Orbt has the sole right to decide whether you are in violation of any of the restrictions set forth in these Terms. Provisions that, by their nature, should survive termination of these Terms shal",
+        "body": " You're free to do that at any time; please refer to our Privacy Policy https://opencode.ai/legal/privacy-policy, as well as the licenses above, to understand how we treat information you provide to us after you have stopped using our Services. Orbt is also free to terminate (or suspend access to) your use of the Services for any reason in our discretion, including your breach of these Terms. Orbt has the sole right to decide whether you are in violation of any of the restrictions set forth in these Terms. Provisions that, by their nature, should survive termination of these Terms shall surviv",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
@@ -1015,7 +1015,7 @@
       {
         "id": "warranty-disclaimer",
         "title": "Warranty Disclaimer",
-        "body": " Orbt and its licensors, suppliers, partners, parent, subsidiaries or affiliated entities, and each of their respective officers, directors, members, employees, consultants, contract employees, representatives and agents, and each of their respective successors and assigns (Orbt and all such parties together, the \"Orbt Parties\") make no representations or warranties concerning the Services, including without limitation regarding any Content contained in or accessed through the Services, and the Orbt Parties will not be responsible or liable for the accuracy, copyright complianc",
+        "body": " Orbt and its licensors, suppliers, partners, parent, subsidiaries or affiliated entities, and each of their respective officers, directors, members, employees, consultants, contract employees, representatives and agents, and each of their respective successors and assigns (Orbt and all such parties together, the \"Orbt Parties\") make no representations or warranties concerning the Services, including without limitation regarding any Content contained in or accessed through the Services, and the Orbt Parties will not be responsible or liable for the accuracy, copyright compliance, legality, or ",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
@@ -1029,7 +1029,7 @@
       {
         "id": "indemnity",
         "title": "Indemnity",
-        "body": " You agree to indemnify and hold the Orbt Parties harmless from and against any and all claims, liabilities, damages (actual and consequential), losses and expenses (including attorneys' fees) arising from or in any way related to any claims relating to (a) your use of the Services, and (b) your violation of these Terms. In the event of such a claim, suit, or action (\"Claim\"), we will attempt to provide notice of the Claim to the contact information we have for your account (provided that failure to deliver such notice shall not eliminate or reduce your indemnification obligations hereunde",
+        "body": " You agree to indemnify and hold the Orbt Parties harmless from and against any and all claims, liabilities, damages (actual and consequential), losses and expenses (including attorneys' fees) arising from or in any way related to any claims relating to (a) your use of the Services, and (b) your violation of these Terms. In the event of such a claim, suit, or action (\"Claim\"), we will attempt to provide notice of the Claim to the contact information we have for your account (provided that failure to deliver such notice shall not eliminate or reduce your indemnification obligations hereunder).",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
@@ -1050,14 +1050,14 @@
       {
         "id": "arbitration-agreement",
         "title": "Arbitration Agreement",
-        "body": " Please read the following ARBITRATION AGREEMENT carefully because it requires you to arbitrate certain disputes and claims with Orbt and limits the manner in which you can seek relief from Orbt. Both you and Orbt acknowledge and agree that for the purposes of any dispute arising out of or relating to the subject matter of these Terms, Orbt's officers, directors, employees and independent contractors (\"Personnel\") are third-party beneficiaries of these Terms, and that upon your acceptance of these Terms, Personnel will have the right (and will be deemed to have accepted the rig",
+        "body": " Please read the following ARBITRATION AGREEMENT carefully because it requires you to arbitrate certain disputes and claims with Orbt and limits the manner in which you can seek relief from Orbt. Both you and Orbt acknowledge and agree that for the purposes of any dispute arising out of or relating to the subject matter of these Terms, Orbt's officers, directors, employees and independent contractors (\"Personnel\") are third-party beneficiaries of these Terms, and that upon your acceptance of these Terms, Personnel will have the right (and will be deemed to have accepted the right) to enforce t",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
       {
         "id": "miscellaneous",
         "title": "Miscellaneous",
-        "body": " You will be responsible for paying, withholding, filing, and reporting all taxes, duties, and other governmental assessments associated with your activity in connection with the Services, provided that the Orbt may, in its sole discretion, do any of the foregoing on your behalf or for itself as it sees fit. The failure of either you or us to exercise, in any way, any right herein shall not be deemed a waiver of any further rights hereunder. If any provision of these Terms are found to be unenforceable or invalid, that provision will be limited or eliminated, to the minimum extent necessar",
+        "body": " You will be responsible for paying, withholding, filing, and reporting all taxes, duties, and other governmental assessments associated with your activity in connection with the Services, provided that the Orbt may, in its sole discretion, do any of the foregoing on your behalf or for itself as it sees fit. The failure of either you or us to exercise, in any way, any right herein shall not be deemed a waiver of any further rights hereunder. If any provision of these Terms are found to be unenforceable or invalid, that provision will be limited or eliminated, to the minimum extent necessary, s",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       }

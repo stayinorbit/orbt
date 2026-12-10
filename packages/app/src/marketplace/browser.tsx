@@ -1,30 +1,38 @@
+import type { PluginInfo } from "@opencode/client"
+import type { SkillInfo } from "@opencode/client/promise"
 import { Badge } from "@opencode/ui/badge"
 import { Button } from "@opencode/ui/button"
 import { useDialog } from "@opencode/ui/context/dialog"
 import { Icon } from "@opencode/ui/icon"
 import { Loader } from "@opencode/ui/loader"
 import { For, Show, createEffect, createMemo, createSignal, onCleanup } from "solid-js"
+import { pluginLabel } from "@/providers/catalog/plugin"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { useServerSDK } from "@/runtime/server/client"
-import { showToast } from "@/shell/notifications/toast"
 import { fetchCatalog, installSpec, siteUrl, type CatalogPlugin } from "@/settings/marketplace/catalog"
 import { DialogMarketplaceInstall } from "@/settings/marketplace/install-dialog"
 import { usePluginList } from "@/settings/marketplace/use-plugin-list"
+import { showToast } from "@/shell/notifications/toast"
 import { fetchSkills, skillSource, type CatalogSkill } from "./catalog"
+import { DialogMarketplaceRemove } from "./dialog-remove"
 import "./browser.css"
 
-type Filter = "all" | "plugins" | "skills"
+type Filter = "all" | "plugins" | "skills" | "yours"
 
 type Listing =
   | { readonly kind: "plugin"; readonly id: string; readonly plugin: CatalogPlugin }
   | { readonly kind: "skill"; readonly id: string; readonly skill: CatalogSkill }
+  | { readonly kind: "own-plugin"; readonly id: string; readonly plugin: PluginInfo }
+  | { readonly kind: "own-skill"; readonly id: string; readonly skill: SkillInfo }
 
 type Busy = { readonly id: string; readonly action: "install" | "remove" }
 
 /**
- * The Marketplace as an extension browser: a searchable list beside a detail pane. Plugins install through the
- * desktop plugin manager; a skill is a source URL added to the global configuration that the server pulls.
+ * The Marketplace as an extension browser: a searchable list beside a detail pane. What this machine holds comes
+ * first, under "Yours": plugins loaded from a local path and skills on disk, removable from here. The registry the
+ * site publishes follows: a plugin installs through the desktop plugin manager and a skill is a source URL the
+ * server pulls.
  */
 export function MarketplaceBrowser() {
   const language = useLanguage()
@@ -36,6 +44,7 @@ export function MarketplaceBrowser() {
 
   const [plugins, setPlugins] = createSignal<readonly CatalogPlugin[]>([])
   const [skills, setSkills] = createSignal<readonly CatalogSkill[]>([])
+  const [local, setLocal] = createSignal<readonly SkillInfo[]>([])
   const [sources, setSources] = createSignal<readonly string[]>()
   const [loading, setLoading] = createSignal(true)
   const [failed, setFailed] = createSignal(false)
@@ -65,7 +74,7 @@ export function MarketplaceBrowser() {
     )
   })
 
-  // The skill sources the global configuration declares, which is what an installed skill means here.
+  // The skill sources the global configuration declares, which is what an installed catalog skill means here.
   const readSources = () =>
     void sdk.api.config.get().then(
       (entries) => {
@@ -77,8 +86,17 @@ export function MarketplaceBrowser() {
       () => setSources(undefined),
     )
 
+  // What this machine holds: the user's own skill folders, not the copies the server pulls from a source URL.
+  const readLocal = () =>
+    void sdk.api.skill.list().then(
+      (result) => setLocal(result.data.filter(builtHere)),
+      () => setLocal([]),
+    )
+
   createEffect(() => readSources())
+  createEffect(() => readLocal())
   onCleanup(sdk.event.on("config.updated", () => readSources()))
+  onCleanup(sdk.event.on("skill.updated", () => readLocal()))
 
   const pluginInstalled = (plugin: CatalogPlugin) =>
     installed.list()?.find(
@@ -89,25 +107,42 @@ export function MarketplaceBrowser() {
 
   const skillInstalled = (skill: CatalogSkill) => sources()?.includes(skillSource(skill)) ?? false
 
-  const listings = createMemo<Listing[]>(() => {
-    const kind = filter()
+  const mine = createMemo<Listing[]>(() => [
+    ...(installed.list() ?? [])
+      .filter((plugin) => plugin.source.type === "local")
+      .map((plugin) => ({ kind: "own-plugin" as const, id: `own-plugin:${pluginLabel(plugin)}`, plugin })),
+    ...local().map((skill) => ({ kind: "own-skill" as const, id: `own-skill:${skill.id}`, skill })),
+  ])
 
-    const items: Listing[] = [
-      ...(kind === "skills"
-        ? []
-        : plugins().map((plugin) => ({ kind: "plugin" as const, id: `plugin:${plugin.id}`, plugin }))),
-      ...(kind === "plugins"
-        ? []
-        : skills().map((skill) => ({ kind: "skill" as const, id: `skill:${skill.id}`, skill }))),
-    ]
+  const catalog = createMemo<Listing[]>(() => [
+    ...plugins().map((plugin) => ({ kind: "plugin" as const, id: `plugin:${plugin.id}`, plugin })),
+    ...skills().map((skill) => ({ kind: "skill" as const, id: `skill:${skill.id}`, skill })),
+  ])
 
+  const matches = (items: Listing[]) => {
     const text = query().trim().toLowerCase()
 
     if (!text) return items
 
-    return items.filter((item) => (item.kind === "plugin" ? searchText(item.plugin) : searchText(item.skill)).includes(text))
-  })
+    return items.filter((item) => searchText(item).includes(text))
+  }
 
+  // A filter narrows both groups to the kinds it names; "Yours" hides the registry and "All" shows both.
+  const allowed = (item: Listing) => {
+    const current = filter()
+
+    if (current === "yours") return item.kind.startsWith("own-")
+
+    if (current === "plugins") return item.kind === "plugin" || item.kind === "own-plugin"
+
+    if (current === "skills") return item.kind === "skill" || item.kind === "own-skill"
+
+    return true
+  }
+
+  const listings = createMemo(() => matches([...mine(), ...catalog()].filter(allowed)))
+  const localListings = createMemo(() => matches(mine().filter(allowed)))
+  const remoteListings = createMemo(() => matches(catalog().filter(allowed)))
   const active = createMemo(() => listings().find((item) => item.id === selected()) ?? listings()[0])
 
   const report = (action: Busy["action"], name: string, cause?: unknown) =>
@@ -166,20 +201,84 @@ export function MarketplaceBrowser() {
       .finally(() => setBusy(undefined))
   }
 
+  // A local plugin leaves the global configuration through the bundled CLI, the same path an install uses.
+  const removeOwnPlugin = (plugin: PluginInfo) => {
+    const bridge = manager()
+
+    if (!bridge || plugin.source.type !== "local") return
+    const name = pluginName(plugin)
+
+    setBusy({ id: `own-plugin:${pluginLabel(plugin)}`, action: "remove" })
+    void bridge
+      .uninstall(plugin.source.path)
+      .then(
+        () => report("remove", name),
+        (cause: unknown) => report("remove", name, cause),
+      )
+      .finally(() => setBusy(undefined))
+  }
+
+  // A skill on disk is removable by deleting it; the server drops it from its registry and rescans the folder.
+  const removeOwnSkill = (skill: SkillInfo) => {
+    setBusy({ id: `own-skill:${skill.id}`, action: "remove" })
+    void sdk.api.experimental.skill
+      .remove({ skillID: skill.id })
+      .then(
+        () => {
+          setLocal((current) => current.filter((item) => item.id !== skill.id))
+          report("remove", skill.name)
+        },
+        (cause: unknown) => report("remove", skill.name, cause),
+      )
+      .finally(() => setBusy(undefined))
+  }
+
   const confirmInstall = (plugin: CatalogPlugin) =>
     void dialog.show(() => <DialogMarketplaceInstall plugin={plugin} onConfirm={() => runPlugin(plugin, "install")} />)
 
-  const detail = () => {
-    const item = active()
+  const confirmRemoveSkill = (skill: SkillInfo) =>
+    void dialog.show(() => (
+      <DialogMarketplaceRemove
+        name={skill.name}
+        path={skill.path}
+        description={language.t("settings.marketplace.remove.skillDescription")}
+        action={language.t("settings.marketplace.remove.skillAction")}
+        onConfirm={() => removeOwnSkill(skill)}
+      />
+    ))
 
-    if (!item) return null
+  const reveal = (path: string) => void platform.revealPath?.(path)
+
+  const busyOf = (id: string) => (busy()?.id === id ? busy()?.action : undefined)
+
+  const detail = (item: Listing) => {
+    if (item.kind === "own-skill")
+      return (
+        <OwnSkillDetail
+          skill={item.skill}
+          busy={busyOf(item.id)}
+          onReveal={() => reveal(folder(item.skill.path))}
+          onRemove={() => confirmRemoveSkill(item.skill)}
+        />
+      )
+
+    if (item.kind === "own-plugin")
+      return (
+        <OwnPluginDetail
+          plugin={item.plugin}
+          manageable={!!manager()}
+          busy={busyOf(item.id)}
+          onReveal={() => item.plugin.source.type === "local" && reveal(item.plugin.source.path)}
+          onRemove={() => removeOwnPlugin(item.plugin)}
+        />
+      )
 
     if (item.kind === "skill")
       return (
         <SkillDetail
           skill={item.skill}
           installed={skillInstalled(item.skill)}
-          busy={busy()?.id === item.id ? busy()?.action : undefined}
+          busy={busyOf(item.id)}
           onAdd={() => runSkill(item.skill, "install")}
           onRemove={() => runSkill(item.skill, "remove")}
         />
@@ -190,11 +289,19 @@ export function MarketplaceBrowser() {
         plugin={item.plugin}
         installed={!!pluginInstalled(item.plugin)}
         manageable={!!manager()}
-        busy={busy()?.id === item.id ? busy()?.action : undefined}
+        busy={busyOf(item.id)}
         onInstall={() => confirmInstall(item.plugin)}
         onRemove={() => runPlugin(item.plugin, "remove")}
       />
     )
+  }
+
+  const installedState = (item: Listing) => {
+    if (item.kind === "plugin") return !!pluginInstalled(item.plugin)
+
+    if (item.kind === "skill") return skillInstalled(item.skill)
+
+    return true
   }
 
   return (
@@ -215,7 +322,7 @@ export function MarketplaceBrowser() {
         </Button>
       </header>
       <nav class="mkt-filters" aria-label={language.t("settings.marketplace.filters")}>
-        <For each={["all", "plugins", "skills"] as const}>
+        <For each={["all", "plugins", "skills", "yours"] as const}>
           {(kind) => (
             <button type="button" data-active={filter() === kind ? "true" : undefined} onClick={() => setFilter(kind)}>
               {language.t(`settings.marketplace.filter.${kind}`)}
@@ -239,23 +346,43 @@ export function MarketplaceBrowser() {
               </Button>
             </div>
           </Show>
-          <For each={listings()}>
-            {(item) => (
-              <ListingRow
-                item={item}
-                active={active()?.id === item.id}
-                installed={item.kind === "plugin" ? !!pluginInstalled(item.plugin) : skillInstalled(item.skill)}
-                onSelect={() => setSelected(item.id)}
-              />
-            )}
-          </For>
+          <Show when={localListings().length > 0 || filter() === "yours"}>
+            <h2 class="mkt-group-title">{language.t("settings.marketplace.group.yours")}</h2>
+            <p class="mkt-group-caption">{language.t("settings.marketplace.group.yoursHint")}</p>
+            <For each={localListings()}>
+              {(item) => (
+                <ListingRow
+                  item={item}
+                  active={active()?.id === item.id}
+                  installed={installedState(item)}
+                  onSelect={() => setSelected(item.id)}
+                />
+              )}
+            </For>
+            <Show when={localListings().length === 0 && !query().trim()}>
+              <p class="mkt-notice">{language.t("settings.marketplace.empty.yours")}</p>
+            </Show>
+          </Show>
+          <Show when={filter() !== "yours"}>
+            <h2 class="mkt-group-title">{language.t("settings.marketplace.group.catalog")}</h2>
+            <For each={remoteListings()}>
+              {(item) => (
+                <ListingRow
+                  item={item}
+                  active={active()?.id === item.id}
+                  installed={installedState(item)}
+                  onSelect={() => setSelected(item.id)}
+                />
+              )}
+            </For>
+          </Show>
           <Show when={!loading() && !failed() && listings().length === 0}>
             <p class="mkt-notice">{language.t("settings.marketplace.noResults")}</p>
           </Show>
         </div>
         <section class="mkt-detail">
           <Show when={active()} fallback={<p class="mkt-notice">{language.t("settings.marketplace.detail.select")}</p>}>
-            {detail()}
+            {(item) => detail(item())}
           </Show>
         </section>
       </div>
@@ -266,15 +393,43 @@ export function MarketplaceBrowser() {
 function ListingRow(props: { item: Listing; active: boolean; installed: boolean; onSelect: () => void }) {
   const language = useLanguage()
 
-  const name = () => (props.item.kind === "plugin" ? props.item.plugin.name : props.item.skill.name)
-  const publisher = () => (props.item.kind === "plugin" ? props.item.plugin.publisher : props.item.skill.publisher)
-  const summary = () => (props.item.kind === "plugin" ? props.item.plugin.summary : props.item.skill.summary)
-  const version = () => (props.item.kind === "plugin" ? props.item.plugin.version : props.item.skill.version)
+  const plugin = () => props.item.kind === "plugin" || props.item.kind === "own-plugin"
+
+  const name = () => {
+    if (props.item.kind === "plugin") return props.item.plugin.name
+
+    if (props.item.kind === "skill") return props.item.skill.name
+
+    if (props.item.kind === "own-plugin") return pluginName(props.item.plugin)
+
+    return props.item.skill.name
+  }
+
+  const summary = () => {
+    if (props.item.kind === "plugin") return props.item.plugin.summary
+
+    if (props.item.kind === "skill") return props.item.skill.summary
+
+    if (props.item.kind === "own-plugin")
+      return props.item.plugin.source.type === "local" ? props.item.plugin.source.path : ""
+
+    return props.item.skill.description ?? props.item.skill.path
+  }
+
+  const meta = () => {
+    if (props.item.kind === "plugin") return `${props.item.plugin.publisher} · v${props.item.plugin.version}`
+
+    if (props.item.kind === "skill") return `${props.item.skill.publisher} · v${props.item.skill.version}`
+
+    return language.t(
+      props.item.kind === "own-plugin" ? "settings.marketplace.kind.plugin" : "settings.marketplace.kind.skill",
+    )
+  }
 
   return (
     <button type="button" class="mkt-row" data-selected={props.active ? "true" : undefined} onClick={props.onSelect}>
       <span class="mkt-row-icon">
-        <Icon name={props.item.kind === "plugin" ? "extensions" : "post-skill"} />
+        <Icon name={plugin() ? "extensions" : "post-skill"} />
       </span>
       <span class="mkt-row-text">
         <span class="mkt-row-name">
@@ -284,9 +439,7 @@ function ListingRow(props: { item: Listing; active: boolean; installed: boolean;
           </Show>
         </span>
         <span class="mkt-row-summary">{summary()}</span>
-        <span class="mkt-row-meta">
-          {publisher()} · v{version()}
-        </span>
+        <span class="mkt-row-meta">{meta()}</span>
       </span>
     </button>
   )
@@ -435,10 +588,149 @@ function SkillDetail(props: {
   )
 }
 
+/** A plugin loaded from a path on this machine, shown with the files it came from and where it runs. */
+function OwnPluginDetail(props: {
+  plugin: PluginInfo
+  manageable: boolean
+  busy: Busy["action"] | undefined
+  onReveal: () => void
+  onRemove: () => void
+}) {
+  const language = useLanguage()
+  const path = () => (props.plugin.source.type === "local" ? props.plugin.source.path : "")
+
+  const features = () =>
+    Object.entries(props.plugin.features ?? {})
+      .filter(([, enabled]) => enabled)
+      .map(([feature]) => language.t(`settings.marketplace.feature.${feature}`))
+
+  return (
+    <article class="mkt-detail-body">
+      <header class="mkt-detail-head">
+        <span class="mkt-detail-icon">
+          <Icon name="extensions" />
+        </span>
+        <div class="mkt-detail-title">
+          <h2>{pluginName(props.plugin)}</h2>
+          <p class="mkt-detail-publisher">{language.t("settings.marketplace.localPlugin")}</p>
+        </div>
+        <Badge variant="accent">{language.t("settings.marketplace.installed")}</Badge>
+      </header>
+      <dl class="mkt-facts">
+        <div>
+          <dt>{language.t("settings.marketplace.fact.path")}</dt>
+          <dd class="mkt-mono">{path()}</dd>
+        </div>
+        <Show when={features().length > 0}>
+          <div>
+            <dt>{language.t("settings.marketplace.fact.features")}</dt>
+            <dd>{features().join(", ")}</dd>
+          </div>
+        </Show>
+        <Show when={props.plugin.state.status === "failed"}>
+          <div>
+            <dt>{language.t("settings.marketplace.fact.state")}</dt>
+            <dd>{props.plugin.state.status === "failed" ? props.plugin.state.error : ""}</dd>
+          </div>
+        </Show>
+      </dl>
+      <p class="mkt-detail-note">{language.t("settings.marketplace.localPluginNote")}</p>
+      <div class="mkt-detail-actions">
+        <Button size="small" variant="ghost" onClick={props.onReveal}>
+          {language.t("settings.marketplace.reveal")}
+        </Button>
+        <Show
+          when={props.manageable}
+          fallback={<p class="mkt-detail-note">{language.t("settings.marketplace.desktopOnly")}</p>}
+        >
+          <Button size="small" variant="ghost-danger" disabled={props.busy !== undefined} onClick={props.onRemove}>
+            {language.t(props.busy === "remove" ? "settings.marketplace.removing" : "settings.marketplace.remove")}
+          </Button>
+        </Show>
+      </div>
+    </article>
+  )
+}
+
+/** A skill folder on this machine. Removing it deletes the files, so the confirmation says so first. */
+function OwnSkillDetail(props: {
+  skill: SkillInfo
+  busy: Busy["action"] | undefined
+  onReveal: () => void
+  onRemove: () => void
+}) {
+  const language = useLanguage()
+
+  return (
+    <article class="mkt-detail-body">
+      <header class="mkt-detail-head">
+        <span class="mkt-detail-icon">
+          <Icon name="post-skill" />
+        </span>
+        <div class="mkt-detail-title">
+          <h2>{props.skill.name}</h2>
+          <p class="mkt-detail-publisher">{language.t("settings.marketplace.localSkill")}</p>
+        </div>
+        <Badge variant="accent">{language.t("settings.marketplace.installed")}</Badge>
+      </header>
+      <Show when={props.skill.description}>
+        {(description) => <p class="mkt-detail-description">{description()}</p>}
+      </Show>
+      <dl class="mkt-facts">
+        <div>
+          <dt>{language.t("settings.marketplace.fact.path")}</dt>
+          <dd class="mkt-mono">{props.skill.path}</dd>
+        </div>
+      </dl>
+      <p class="mkt-detail-note">{language.t("settings.marketplace.localSkillNote")}</p>
+      <div class="mkt-detail-actions">
+        <Button size="small" variant="ghost" onClick={props.onReveal}>
+          {language.t("settings.marketplace.reveal")}
+        </Button>
+        <Button size="small" variant="ghost-danger" disabled={props.busy !== undefined} onClick={props.onRemove}>
+          {language.t(props.busy === "remove" ? "settings.marketplace.removing" : "settings.marketplace.remove")}
+        </Button>
+      </div>
+    </article>
+  )
+}
+
 function featuredFirst(left: CatalogPlugin, right: CatalogPlugin) {
   return Number(right.featured === true) - Number(left.featured === true) || left.name.localeCompare(right.name)
 }
 
-function searchText(item: CatalogPlugin | CatalogSkill) {
-  return `${item.name} ${item.summary} ${item.publisher} ${item.categories.join(" ")}`.toLowerCase()
+function searchText(item: Listing) {
+  if (item.kind === "plugin") return `${item.plugin.name} ${item.plugin.summary} ${item.plugin.publisher}`.toLowerCase()
+
+  if (item.kind === "skill") return `${item.skill.name} ${item.skill.summary} ${item.skill.publisher}`.toLowerCase()
+
+  if (item.kind === "own-plugin")
+    return `${pluginName(item.plugin)} ${item.plugin.source.type === "local" ? item.plugin.source.path : ""}`.toLowerCase()
+
+  return `${item.skill.name} ${item.skill.id} ${item.skill.description ?? ""} ${item.skill.path}`.toLowerCase()
+}
+
+/** A skill's path is its SKILL.md, so revealing it opens the folder that holds the rest of the skill. */
+function folder(file: string) {
+  return file.replace(/[\\/][^\\/]+$/, "") || file
+}
+
+/** The id is the plugin's name; a plugin without one is named by the folder it was loaded from. */
+function pluginName(plugin: PluginInfo) {
+  if (plugin.id) return plugin.id
+
+  if (plugin.source.type === "local")
+    return plugin.source.path.split(/[\\/]/).filter(Boolean).at(-1) ?? plugin.source.path
+
+  return plugin.source.type
+}
+
+/**
+ * A skill the server pulled from a configured source lives in the skills cache under a hash directory, so a skill
+ * outside that cache is a folder on this machine. Skills a plugin provides in memory use a skill URI and are built in.
+ */
+function builtHere(skill: SkillInfo) {
+  if (skill.path.startsWith("skill://")) return false
+
+  return !/[\\/]skills[\\/][0-9a-f]{40}[\\/]/.test(skill.path)
 }

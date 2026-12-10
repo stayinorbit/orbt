@@ -278,3 +278,19 @@
     border-bottom: 0.5px solid var(--v2-border-border-muted);
   }
 }
+
+.mkt-group-title {
+  margin: 12px 14px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--v2-text-text-faint);
+}
+
+.mkt-group-caption {
+  margin: 0 14px 6px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--v2-text-text-faint);
+}

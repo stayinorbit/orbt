@@ -117,7 +117,14 @@ export class Info extends Schema.Class<Info>("Config.Info")({
 }) {}
 
 export const Patch = Schema.Struct({
-  shell: Schema.NullOr(Schema.String),
+  // Undefined leaves the current value alone; null clears it.
+  shell: Schema.optional(Schema.NullOr(Schema.String)),
+  skills: Schema.optional(
+    Schema.Struct({
+      add: Schema.optional(Schema.Array(Schema.String)),
+      remove: Schema.optional(Schema.Array(Schema.String)),
+    }),
+  ),
 }).annotate({ identifier: "Config.Patch" })
 export interface Patch extends Schema.Schema.Type<typeof Patch> {}
 

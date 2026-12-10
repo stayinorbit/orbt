@@ -475,12 +475,10 @@ export const layer = (options?: Options) =>
           const text = (yield* fs.readFileStringSafe(filepath)) ?? "{}\n"
           const updated = yield* Effect.try({
             try: () =>
-              applyEdits(
-                text,
-                modify(text, ["shell"], patch.shell ?? undefined, {
-                  formattingOptions: { tabSize: 2, insertSpaces: true },
-                }),
-              ),
+              applyEdits(text, [
+                ...(patch.shell === undefined ? [] : modify(text, ["shell"], patch.shell ?? undefined, format)),
+                ...(patch.skills === undefined ? [] : modifySkills(text, patch.skills)),
+              ]),
             catch: (cause) => new FSUtil.FileSystemError({ method: "config.update", cause }),
           })
           yield* fs.writeWithDirs(filepath, updated.endsWith("\n") ? updated : `${updated}\n`)
@@ -512,6 +510,25 @@ export const layer = (options?: Options) =>
       })
     }),
   )
+
+const format = { formattingOptions: { tabSize: 2, insertSpaces: true } }
+
+/**
+ * Adds and removes skill sources in the document's `skills` array. The patch names the changes rather
+ * than the whole list so a source a project document also declares survives a global edit.
+ */
+function modifySkills(text: string, change: NonNullable<Patch["skills"]>) {
+  const errors: ParseError[] = []
+  const parsed: unknown = parse(text, errors, { allowTrailingComma: true })
+  const current =
+    typeof parsed === "object" && parsed !== null && "skills" in parsed && Array.isArray(parsed.skills)
+      ? parsed.skills.filter((item): item is string => typeof item === "string")
+      : []
+  const removed = new Set(change.remove ?? [])
+  const next = [...new Set([...current.filter((url) => !removed.has(url)), ...(change.add ?? [])])]
+  if (errors.length || (next.length === current.length && next.every((url, index) => url === current[index]))) return []
+  return modify(text, ["skills"], next, format)
+}
 
 export function configured(options?: Options) {
   return makeLocationNode({

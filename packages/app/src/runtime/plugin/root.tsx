@@ -1,6 +1,7 @@
 import { createMemo, createSignal, lazy, onCleanup, Show, Suspense, type ParentProps } from "solid-js"
 import { runsOn, type Bridge, type Entry } from "@opencode/plugin/gui/host"
 import { builtins } from "./builtins"
+import marketplace from "@/marketplace/plugin"
 import { PluginGuiLoader, type PluginGui } from "./plugins"
 import { createMenubarItems, MenubarItemsProvider } from "./menubar-items"
 import { usePlatform } from "@/runtime/platform/platform"
@@ -23,6 +24,17 @@ const PluginsContext = createContext<{
 }>()
 
 const PluginHotReload = import.meta.env.DEV ? lazy(() => import("./hmr")) : undefined
+
+/**
+ * Built-ins the app interface ships itself. The Marketplace reads the app's server, platform and dialog APIs, so it
+ * registers its panel from app code instead of the plugin package.
+ */
+const appBuiltins: readonly Entry[] = [
+  { ...marketplace, id: "marketplace", windowEntry: () => import("@/marketplace/panel") },
+]
+
+/** Every built-in of this window: the plugin package's, then the app's own. */
+const localBuiltins = [...builtins, ...appBuiltins]
 
 /** The ids of plugins on the app's own server whose GUI cannot load because a built-in plugin claims the id. */
 export function useReservedPlugins() {
@@ -50,7 +62,7 @@ export function PluginRoot(props: ParentProps) {
 
   const os = platform.platform === "desktop" ? platform.os : undefined
 
-  const localBuiltins = builtins.filter((definition) => runsOn(definition, os))
+  const local = localBuiltins.filter((definition) => runsOn(definition, os))
 
   // The GUIs of the plugins on the app's own server, as main sends them, and the plugins whose GUI cannot load because a
   // built-in claims the id, which Extensions › Plugins shows. Settled once the loader first publishes, even empty after
@@ -63,14 +75,14 @@ export function PluginRoot(props: ParentProps) {
 
   // The same definitions in the same order are no change, so a refetch that found nothing new restarts nothing.
   const definitions = createMemo<readonly Entry[]>(
-    () => [...localBuiltins, ...loaded().plugins.map((plugin) => plugin.definition)],
+    () => [...local, ...loaded().plugins.map((plugin) => plugin.definition)],
     [],
     {
       equals: (a, b) => a.length === b.length && a.every((definition, index) => definition === b[index]),
     },
   )
 
-  const builtinIds = new Set(builtins.map((builtin) => builtin.id))
+  const builtinIds = new Set(localBuiltins.map((builtin) => builtin.id))
 
   return (
     <HostApisContext.Provider value={apis}>

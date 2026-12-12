@@ -1169,6 +1169,31 @@ export const dict = {
   "settings.marketplace.confirm.none": "Nothing declared",
   "settings.marketplace.confirm.warning": "A plugin runs unsandboxed in the server, the desktop main process and the app window. Install only packages you trust.",
   "settings.marketplace.confirm.action": "Install",
+  "settings.marketplace.offline":
+    "The registry at {{url}} is unreachable, so this shows the skills that ship with Orbt. Check your connection and try again.",
+  "settings.marketplace.publish.open": "Publish",
+  "settings.marketplace.publish.back": "Back to Marketplace",
+  "settings.marketplace.publish.title": "Publish plugins and skills",
+  "settings.marketplace.publish.intro":
+    "Anyone can publish. The registry is a plain file on the Orbt site, so a listing arrives as a pull request and is reviewed before it appears here.",
+  "settings.marketplace.publish.skill.title": "Publish a skill",
+  "settings.marketplace.publish.skill.make":
+    "Make a folder with a SKILL.md, plus any references/ and scripts/ it needs. Its front matter names the skill and says when it applies.",
+  "settings.marketplace.publish.skill.use":
+    "To use it yourself, put the folder in your Orbt skills folder below. Orbt reads its own folders and never OpenCode's, so the two installs stay separate.",
+  "settings.marketplace.publish.skill.share":
+    "To share it, add the bundle under public/skills/<id>/ on the Orbt site with an index.json, add a listing to data/skills.json, and open a pull request.",
+  "settings.marketplace.publish.plugin.title": "Publish a plugin",
+  "settings.marketplace.publish.plugin.package":
+    "Publish an npm package that exports an Orbt plugin. Pin a version: the install uses the published one.",
+  "settings.marketplace.publish.plugin.list":
+    "Open the maintainer form on the Orbt site with the package name and a summary. After review, the listing installs from this Marketplace.",
+  "settings.marketplace.publish.plugin.form": "Open the maintainer form",
+  "settings.marketplace.publish.folders.title": "Where things live",
+  "settings.marketplace.publish.folders.skills": "Your skills",
+  "settings.marketplace.publish.folders.project": "This project",
+  "settings.marketplace.publish.folders.note":
+    "Orbt keeps its own configuration and skill folders. It does not read or write OpenCode's, so both apps can be installed side by side without sharing state.",
   "settings.plugins.remove": "Remove",
   "settings.plugins.removeSuccess": "{{name}} removed",
   "settings.plugins.removeFailed": "Could not remove {{name}}",

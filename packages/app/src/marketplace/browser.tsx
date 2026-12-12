@@ -14,6 +14,7 @@ import { fetchCatalog, installSpec, siteUrl, type CatalogPlugin } from "@/settin
 import { DialogMarketplaceInstall } from "@/settings/marketplace/install-dialog"
 import { usePluginList } from "@/settings/marketplace/use-plugin-list"
 import { showToast } from "@/shell/notifications/toast"
+import { builtinSkills } from "./builtin-catalog"
 import { fetchSkills, skillSource, type CatalogSkill } from "./catalog"
 import { DialogMarketplaceRemove } from "./dialog-remove"
 import "./browser.css"
@@ -43,11 +44,13 @@ export function MarketplaceBrowser() {
   const manager = () => platform.plugins?.manager
 
   const [plugins, setPlugins] = createSignal<readonly CatalogPlugin[]>([])
-  const [skills, setSkills] = createSignal<readonly CatalogSkill[]>([])
+  const [skills, setSkills] = createSignal<readonly CatalogSkill[]>(builtinSkills)
   const [local, setLocal] = createSignal<readonly SkillInfo[]>([])
   const [sources, setSources] = createSignal<readonly string[]>()
+  const [folder, setFolder] = createSignal<string>()
   const [loading, setLoading] = createSignal(true)
-  const [failed, setFailed] = createSignal(false)
+  const [offline, setOffline] = createSignal(false)
+  const [view, setView] = createSignal<"browse" | "publish">("browse")
   const [query, setQuery] = createSignal("")
   const [filter, setFilter] = createSignal<Filter>("all")
   const [selected, setSelected] = createSignal<string>()
@@ -59,16 +62,18 @@ export function MarketplaceBrowser() {
     const controller = new AbortController()
     onCleanup(() => controller.abort())
     setLoading(true)
-    setFailed(false)
+    setOffline(false)
     void Promise.allSettled([fetchCatalog(controller.signal), fetchSkills(controller.signal)]).then(
       ([pluginResult, skillResult]) => {
         if (controller.signal.aborted) return
 
         if (pluginResult.status === "fulfilled") setPlugins(pluginResult.value.toSorted(featuredFirst))
 
-        if (skillResult.status === "fulfilled") setSkills(skillResult.value)
+        // The registry wins for a skill it lists; the built-in ones fill in while it cannot be read.
+        const published = skillResult.status === "fulfilled" ? skillResult.value : []
+        setSkills([...published, ...builtinSkills.filter((skill) => !published.some((item) => item.id === skill.id))])
 
-        setFailed(pluginResult.status === "rejected" && skillResult.status === "rejected")
+        setOffline(pluginResult.status === "rejected" && skillResult.status === "rejected")
         setLoading(false)
       },
     )
@@ -82,6 +87,10 @@ export function MarketplaceBrowser() {
         const global = boundary === -1 ? entries : entries.slice(0, boundary)
 
         setSources(global.flatMap((entry) => (entry.type === "document" ? (entry.info.skills ?? []) : [])))
+
+        // The global configuration's own folder is Orbt's, never OpenCode's; a skill someone writes belongs there.
+        const directory = boundary === -1 ? undefined : entries[boundary]
+        setFolder(directory?.type === "directory" ? join(directory.path, "skills") : undefined)
       },
       () => setSources(undefined),
     )
@@ -257,7 +266,7 @@ export function MarketplaceBrowser() {
         <OwnSkillDetail
           skill={item.skill}
           busy={busyOf(item.id)}
-          onReveal={() => reveal(folder(item.skill.path))}
+          onReveal={() => reveal(skillFolder(item.skill.path))}
           onRemove={() => confirmRemoveSkill(item.skill)}
         />
       )
@@ -308,84 +317,192 @@ export function MarketplaceBrowser() {
     <div class="mkt">
       <header class="mkt-head">
         <h1 class="mkt-title">{language.t("settings.tab.marketplace")}</h1>
-        <label class="mkt-search">
-          <Icon name="magnifying-glass" />
-          <input
-            type="search"
-            placeholder={language.t("settings.marketplace.search")}
-            value={query()}
-            onInput={(event) => setQuery(event.currentTarget.value)}
-          />
-        </label>
-        <Button size="small" variant="ghost" disabled={loading()} onClick={() => setAttempt((value) => value + 1)}>
-          {language.t("settings.marketplace.refresh")}
+        <Show when={view() === "browse"}>
+          <label class="mkt-search">
+            <Icon name="magnifying-glass" />
+            <input
+              type="search"
+              placeholder={language.t("settings.marketplace.search")}
+              value={query()}
+              onInput={(event) => setQuery(event.currentTarget.value)}
+            />
+          </label>
+        </Show>
+        <Show when={view() === "browse"}>
+          <Button size="small" variant="ghost" disabled={loading()} onClick={() => setAttempt((value) => value + 1)}>
+            {language.t("settings.marketplace.refresh")}
+          </Button>
+        </Show>
+        <Button
+          size="small"
+          variant={view() === "publish" ? "outline" : "ghost"}
+          onClick={() => setView(view() === "publish" ? "browse" : "publish")}
+        >
+          {language.t(
+            view() === "publish" ? "settings.marketplace.publish.back" : "settings.marketplace.publish.open",
+          )}
         </Button>
       </header>
-      <nav class="mkt-filters" aria-label={language.t("settings.marketplace.filters")}>
-        <For each={["all", "plugins", "skills", "yours"] as const}>
-          {(kind) => (
-            <button type="button" data-active={filter() === kind ? "true" : undefined} onClick={() => setFilter(kind)}>
-              {language.t(`settings.marketplace.filter.${kind}`)}
-            </button>
-          )}
-        </For>
-      </nav>
-      <div class="mkt-body">
-        <div class="mkt-list">
-          <Show when={loading()}>
-            <div class="mkt-notice">
-              <Loader />
-              <span>{language.t("settings.marketplace.loading")}</span>
-            </div>
-          </Show>
-          <Show when={failed()}>
-            <div class="mkt-notice">
-              <p>{language.t("settings.marketplace.loadFailed")}</p>
+      {view() === "publish" ? (
+        <PublishView
+          folder={folder()}
+          onReveal={() => {
+            const target = folder()
+
+            if (target) reveal(target)
+          }}
+        />
+      ) : (
+        <>
+          <nav class="mkt-filters" aria-label={language.t("settings.marketplace.filters")}>
+            <For each={["all", "plugins", "skills", "yours"] as const}>
+              {(kind) => (
+                <button
+                  type="button"
+                  data-active={filter() === kind ? "true" : undefined}
+                  onClick={() => setFilter(kind)}
+                >
+                  {language.t(`settings.marketplace.filter.${kind}`)}
+                </button>
+              )}
+            </For>
+          </nav>
+          <Show when={offline()}>
+            <div class="mkt-banner">
+              <Icon name="circle-exclamation" />
+              <span>
+                {language.t("settings.marketplace.offline", { url: siteUrl })}
+              </span>
               <Button size="small" variant="ghost" onClick={() => setAttempt((value) => value + 1)}>
                 {language.t("common.retry")}
               </Button>
             </div>
           </Show>
-          <Show when={localListings().length > 0 || filter() === "yours"}>
-            <h2 class="mkt-group-title">{language.t("settings.marketplace.group.yours")}</h2>
-            <p class="mkt-group-caption">{language.t("settings.marketplace.group.yoursHint")}</p>
-            <For each={localListings()}>
-              {(item) => (
-                <ListingRow
-                  item={item}
-                  active={active()?.id === item.id}
-                  installed={installedState(item)}
-                  onSelect={() => setSelected(item.id)}
-                />
-              )}
-            </For>
-            <Show when={localListings().length === 0 && !query().trim()}>
-              <p class="mkt-notice">{language.t("settings.marketplace.empty.yours")}</p>
-            </Show>
-          </Show>
-          <Show when={filter() !== "yours"}>
-            <h2 class="mkt-group-title">{language.t("settings.marketplace.group.catalog")}</h2>
-            <For each={remoteListings()}>
-              {(item) => (
-                <ListingRow
-                  item={item}
-                  active={active()?.id === item.id}
-                  installed={installedState(item)}
-                  onSelect={() => setSelected(item.id)}
-                />
-              )}
-            </For>
-          </Show>
-          <Show when={!loading() && !failed() && listings().length === 0}>
-            <p class="mkt-notice">{language.t("settings.marketplace.noResults")}</p>
-          </Show>
-        </div>
-        <section class="mkt-detail">
-          <Show when={active()} fallback={<p class="mkt-notice">{language.t("settings.marketplace.detail.select")}</p>}>
-            {(item) => detail(item())}
+          <div class="mkt-body">
+            <div class="mkt-list">
+              <Show when={loading()}>
+                <div class="mkt-notice">
+                  <Loader />
+                  <span>{language.t("settings.marketplace.loading")}</span>
+                </div>
+              </Show>
+              <Show when={localListings().length > 0 || filter() === "yours"}>
+                <h2 class="mkt-group-title">{language.t("settings.marketplace.group.yours")}</h2>
+                <p class="mkt-group-caption">{language.t("settings.marketplace.group.yoursHint")}</p>
+                <For each={localListings()}>
+                  {(item) => (
+                    <ListingRow
+                      item={item}
+                      active={active()?.id === item.id}
+                      installed={installedState(item)}
+                      onSelect={() => setSelected(item.id)}
+                    />
+                  )}
+                </For>
+                <Show when={localListings().length === 0 && !query().trim()}>
+                  <p class="mkt-notice">{language.t("settings.marketplace.empty.yours")}</p>
+                </Show>
+              </Show>
+              <Show when={filter() !== "yours"}>
+                <h2 class="mkt-group-title">{language.t("settings.marketplace.group.catalog")}</h2>
+                <For each={remoteListings()}>
+                  {(item) => (
+                    <ListingRow
+                      item={item}
+                      active={active()?.id === item.id}
+                      installed={installedState(item)}
+                      onSelect={() => setSelected(item.id)}
+                    />
+                  )}
+                </For>
+              </Show>
+              <Show when={!loading() && listings().length === 0}>
+                <p class="mkt-notice">{language.t("settings.marketplace.noResults")}</p>
+              </Show>
+            </div>
+            <section class="mkt-detail">
+              <Show
+                when={active()}
+                fallback={<p class="mkt-notice">{language.t("settings.marketplace.detail.select")}</p>}
+              >
+                {(item) => detail(item())}
+              </Show>
+            </section>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+/** How to publish, and where the folders Orbt reads live. The registry is a reviewed file on the site. */
+function PublishView(props: { folder: string | undefined; onReveal: () => void }) {
+  const language = useLanguage()
+  const platform = usePlatform()
+
+  return (
+    <div class="mkt-publish">
+      <article class="mkt-detail-body">
+        <header class="mkt-detail-head">
+          <span class="mkt-detail-icon">
+            <Icon name="post-skill" />
+          </span>
+          <div class="mkt-detail-title">
+            <h2>{language.t("settings.marketplace.publish.title")}</h2>
+            <p class="mkt-detail-publisher">{language.t("settings.marketplace.publish.intro")}</p>
+          </div>
+        </header>
+
+        <section class="mkt-publish-section">
+          <h3>{language.t("settings.marketplace.publish.skill.title")}</h3>
+          <ol>
+            <li>{language.t("settings.marketplace.publish.skill.make")}</li>
+            <li>{language.t("settings.marketplace.publish.skill.use")}</li>
+            <li>{language.t("settings.marketplace.publish.skill.share")}</li>
+          </ol>
+          <Show when={props.folder}>
+            {(folder) => (
+              <div class="mkt-publish-folder">
+                <code>{folder()}</code>
+                <Button size="small" variant="ghost" onClick={props.onReveal}>
+                  {language.t("settings.marketplace.reveal")}
+                </Button>
+              </div>
+            )}
           </Show>
         </section>
-      </div>
+
+        <section class="mkt-publish-section">
+          <h3>{language.t("settings.marketplace.publish.plugin.title")}</h3>
+          <ol>
+            <li>{language.t("settings.marketplace.publish.plugin.package")}</li>
+            <li>{language.t("settings.marketplace.publish.plugin.list")}</li>
+          </ol>
+          <div class="mkt-detail-actions">
+            <Button size="small" variant="outline" onClick={() => platform.openExternal(`${siteUrl}/plugins/admin`)}>
+              {language.t("settings.marketplace.publish.plugin.form")}
+            </Button>
+            <Button size="small" variant="ghost" onClick={() => platform.openExternal(`${siteUrl}/plugins`)}>
+              {language.t("settings.marketplace.openSite")}
+            </Button>
+          </div>
+        </section>
+
+        <section class="mkt-publish-section">
+          <h3>{language.t("settings.marketplace.publish.folders.title")}</h3>
+          <dl class="mkt-facts">
+            <div>
+              <dt>{language.t("settings.marketplace.publish.folders.skills")}</dt>
+              <dd class="mkt-mono">{props.folder ?? "~/.config/orbt/skills"}</dd>
+            </div>
+            <div>
+              <dt>{language.t("settings.marketplace.publish.folders.project")}</dt>
+              <dd class="mkt-mono">{".orbt/skills"}</dd>
+            </div>
+          </dl>
+          <p class="mkt-detail-note">{language.t("settings.marketplace.publish.folders.note")}</p>
+        </section>
+      </article>
     </div>
   )
 }
@@ -711,8 +828,13 @@ function searchText(item: Listing) {
 }
 
 /** A skill's path is its SKILL.md, so revealing it opens the folder that holds the rest of the skill. */
-function folder(file: string) {
+function skillFolder(file: string) {
   return file.replace(/[\\/][^\\/]+$/, "") || file
+}
+
+/** Appends a path segment without assuming the platform's separator: the server reports Windows paths as-is. */
+function join(base: string, name: string) {
+  return `${base.replace(/[\\/]+$/, "")}/${name}`
 }
 
 /** The id is the plugin's name; a plugin without one is named by the folder it was loaded from. */

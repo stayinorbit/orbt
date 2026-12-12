@@ -1,7 +1,8 @@
 import { Schema } from "effect"
 
-/** The site the registry is published on. */
-export const siteUrl = import.meta.env.VITE_ORBT_SITE_URL ?? "https://orbt.dev"
+/** The site the registry is published on. A development build talks to the local site so both can be tried together. */
+export const siteUrl =
+  import.meta.env.VITE_ORBT_SITE_URL ?? (import.meta.env.DEV ? "http://localhost:3001" : "https://orbt.dev")
 
 export const catalogUrl = `${siteUrl}/plugins.json`
 

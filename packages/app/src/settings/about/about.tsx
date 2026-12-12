@@ -110,6 +110,12 @@ export function SettingsAbout(props: { active: boolean }) {
       </div>
 
       <div class="settings-about-details">
+        <h3>{language.t("settings.about.opencode.title")}</h3>
+        <p>{language.t("settings.about.opencode.thanks")}</p>
+        <p>{language.t("settings.about.opencode.promise")}</p>
+      </div>
+
+      <div class="settings-about-details">
         <p>{language.t("settings.about.description")}</p>
         <p>{language.t("settings.about.typeset")}</p>
         <p>

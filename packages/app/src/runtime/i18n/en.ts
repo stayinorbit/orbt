@@ -1026,6 +1026,11 @@ export const dict = {
   "settings.about.nextGeneration.description":
     "A calm, focused workspace where AI handles the busywork and you stay in control of the craft.",
   "settings.about.trademark": "Orbt is built on open source, licensed under the MIT License.",
+  "settings.about.opencode.title": "Built on OpenCode",
+  "settings.about.opencode.thanks":
+    "Orbt is built on OpenCode, the open-source AI coding agent made by the OpenCode team. Thank you to the OpenCode team and its contributors for building OpenCode and sharing it under the MIT License — Orbt would not exist without their work.",
+  "settings.about.opencode.promise":
+    "We are not trying to harm OpenCode or replace it. Orbt is a different interface idea built on the same open foundation, under the Orbt name. Your OpenCode subscription and sign-in keep working exactly as they do in OpenCode: Orbt changes the interface, not your account.",
   "settings.about.typeset": "Typeset in Inter and IBM Plex Mono",
   "settings.about.notices.title": "Third-party notices",
   "settings.about.notices.description": "Orbt includes the following open source software.",

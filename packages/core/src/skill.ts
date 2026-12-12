@@ -3,7 +3,7 @@ export * as Skill from "./skill.js"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { FSUtil } from "@opencode/util/fs-util"
 import path from "path"
-import { Context, Effect, Layer, Types } from "effect"
+import { Context, Effect, Layer, Schema, Types } from "effect"
 import { Skill } from "@opencode/schema/skill"
 import { Bus } from "./bus.js"
 import { Permission } from "./permission.js"
@@ -93,6 +93,15 @@ export const prepare = Effect.fn("Skill.prepare")(function* (
   }
 })
 
+export class NotFoundError extends Schema.TaggedError<NotFoundError>()("Skill.NotFoundError", {
+  id: ID,
+}) {}
+
+/** A skill with no files of its own: embedded, pulled from a URL, or written inside a directory it shares. */
+export class NotOnDiskError extends Schema.TaggedError<NotOnDiskError>()("Skill.NotOnDiskError", {
+  id: ID,
+}) {}
+
 export type Data = {
   skills: Map<ID, Types.DeepMutable<Info>>
   files: Map<ID, ReadonlyMap<string, string>>
@@ -110,6 +119,8 @@ export interface Interface extends State.Transformable<Editor> {
   readonly get: (id: ID) => Effect.Effect<Info | undefined>
   readonly files: (id: ID) => Effect.Effect<ReadonlyMap<string, string> | undefined>
   readonly list: () => Effect.Effect<Info[]>
+  /** Deletes the files this machine read the skill from; the config skill plugin drops it once they are gone. */
+  readonly remove: (id: ID) => Effect.Effect<void, NotFoundError | NotOnDiskError | FSUtil.FileSystemError>
 }
 
 export class Service extends Context.Service<Service, Interface>()("@opencode/Skill") {}
@@ -118,6 +129,7 @@ const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const bus = yield* Bus.Service
+    const fs = yield* FSUtil.Service
 
     const state = State.create<Data, Editor>({
       name: "skill",
@@ -173,6 +185,15 @@ const layer = Layer.effect(
       list: Effect.fn("Skill.list")(function* () {
         return Array.from(state.get().skills.values())
       }),
+      remove: Effect.fn("Skill.remove")(function* (id) {
+        const skill = state.get().skills.get(id)
+        if (!skill) return yield* new NotFoundError({ id })
+        const target = removable(skill)
+        if (!target) return yield* new NotOnDiskError({ id })
+        yield* fs.remove(target.path, { recursive: target.recursive, force: true }).pipe(
+          Effect.mapError((cause) => new FSUtil.FileSystemError({ method: "skill.remove", cause })),
+        )
+      }),
     })
   }),
 )
@@ -180,5 +201,22 @@ const layer = Layer.effect(
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [Bus.node],
+  deps: [Bus.node, FSUtil.node],
 })
+
+/**
+ * What deleting a skill removes. A skill directory is named after the skill and holds its SKILL.md; a skill written as
+ * one file is that file. Anything else (a file inside a shared directory, or a skill with no files of its own) is left
+ * alone.
+ */
+function removable(skill: Info) {
+  if (isUri(skill.path)) return undefined
+
+  const file = path.resolve(skill.path)
+  const directory = path.dirname(file)
+
+  if (path.basename(file) === "SKILL.md" && path.basename(directory) === skill.id)
+    return { path: directory, recursive: true }
+
+  return { path: file, recursive: false }
+}

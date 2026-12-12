@@ -11,7 +11,12 @@ export interface SkillEditor {
   remove(id: string): void
 }
 
-export interface SkillDomain extends SkillApi {
+/**
+ * The skill domain a plugin sees. The server's HTTP-only `remove` (a deprecated alias of
+ * `experimental.skill.remove`) is left out: a plugin edits skills in memory through `transform`, while deleting the
+ * files on disk stays a user action.
+ */
+export interface SkillDomain extends Omit<SkillApi, "remove"> {
   readonly transform: Transform<SkillEditor>
   readonly reload: () => Promise<void>
 }

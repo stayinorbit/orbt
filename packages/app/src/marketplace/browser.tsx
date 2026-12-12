@@ -832,9 +832,11 @@ function skillFolder(file: string) {
   return file.replace(/[\\/][^\\/]+$/, "") || file
 }
 
-/** Appends a path segment without assuming the platform's separator: the server reports Windows paths as-is. */
+/** Appends a path segment with the separator the path already uses: the server reports Windows paths as-is. */
 function join(base: string, name: string) {
-  return `${base.replace(/[\\/]+$/, "")}/${name}`
+  const trimmed = base.replace(/[\\/]+$/, "")
+
+  return `${trimmed}${trimmed.match(/[\\/](?=[^\\/]*$)/)?.[0] ?? "/"}${name}`
 }
 
 /** The id is the plugin's name; a plugin without one is named by the folder it was loaded from. */

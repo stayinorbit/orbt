@@ -1,4 +1,4 @@
-# Orbt Console
+# OpenCode Console
 
 The management layer for Orbt, self-hosted, with its own database and data directory. It
 records model spend from wherever code runs (desktop, TUI, CLI, agents), then manages

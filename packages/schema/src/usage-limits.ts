@@ -37,7 +37,7 @@ export const BudgetModel = Schema.Struct({
   spent: Money.USD.pipe(optional),
 }).annotate({ identifier: "UsageLimits.BudgetModel" })
 
-/** A monthly spend limit the Orbt Console workspace sets on the member. */
+/** A monthly spend limit the OpenCode Console workspace sets on the member. */
 export interface Budget extends Schema.Schema.Type<typeof Budget> {}
 export const Budget = Schema.Struct({
   id: Schema.String,
@@ -62,13 +62,13 @@ export const Budget = Schema.Struct({
   resetsAt: Instant,
 }).annotate({ identifier: "UsageLimits.Budget" })
 
-/** The usage limits of the Orbt Console workspace a location is signed in to. */
+/** The usage limits of the OpenCode Console workspace a location is signed in to. */
 export interface Info extends Schema.Schema.Type<typeof Info> {}
 export const Info = Schema.Struct({
   workspace: Schema.Struct({
     id: Schema.String,
     name: Schema.String.pipe(optional),
-    /** The member's usage page in Orbt Console. */
+    /** The member's usage page in OpenCode Console. */
     usageURL: Schema.String,
   }),
   go: Go.pipe(optional),

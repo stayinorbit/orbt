@@ -81,6 +81,9 @@ export type DesktopMenu = {
   platforms?: DesktopMenuPlatform[]
 }
 
+// The production site: this module also runs in the Electron main process, where Vite's import.meta.env does not exist.
+const SITE_URL = "https://orbt.dev"
+
 export const DESKTOP_MENU: DesktopMenu[] = [
   {
     id: "app",
@@ -285,19 +288,17 @@ export const DESKTOP_MENU: DesktopMenu[] = [
     id: "help",
     labelKey: "desktop.menu.help",
     items: [
-
-      { type: "item", labelKey: "desktop.menu.supportForum", href: "https://discord.com/invite/opencode" },
       { type: "item", labelKey: "desktop.menu.exportLogs", command: "logs.export" },
       { type: "separator" },
       {
         type: "item",
         labelKey: "desktop.menu.shareFeedback",
-        href: "https://github.com/anomalyco/opencode/issues/new?template=feature_request.yml",
+        href: SITE_URL,
       },
       {
         type: "item",
         labelKey: "desktop.menu.reportBug",
-        href: "https://github.com/anomalyco/opencode/issues/new?template=bug_report.yml",
+        href: `${SITE_URL}/bugs`,
       },
     ],
   },

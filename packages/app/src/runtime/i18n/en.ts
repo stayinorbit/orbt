@@ -596,6 +596,10 @@ export const dict = {
   "toast.storage.writeFailed.title": "Some changes are not being saved",
   "toast.storage.writeFailed.description":
     "Browser storage is full or unavailable, so settings and layout changes may be lost when you reload.",
+  "toast.bugReport.title": "Something not working?",
+  "toast.bugReport.description": "Report it on the Orbt site. Your version and operating system come along, so we can reproduce it.",
+  "toast.bugReport.action": "Report a bug",
+  "toast.bugReport.dismiss": "Not now",
 
   "error.page.title": "Something went wrong",
   "error.page.title.status": "Server request failed",
@@ -613,7 +617,8 @@ export const dict = {
   "error.page.action.updateTo": "Update to {{version}}",
   "error.page.circular": "[Circular]",
   "error.page.report.prefix": "Please report this error to the Orbt team",
-  "error.page.report.discord": "on Discord",
+  "error.page.report.site": "on our website",
+  // Kept for the locale dictionaries that still translate it; the page now links to the site's form.
   "error.page.version": "Version: {{version}}",
 
   "error.dev.rootNotFound":

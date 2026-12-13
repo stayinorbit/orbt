@@ -23,6 +23,7 @@ export function siteLinks(t: Translate, route: (path: string) => string) {
     github: { label: t("nav.github"), href: config.github.repoUrl },
     secondary: [
       { label: "Plugins", href: route("/plugins") },
+      { label: "Report a bug", href: route("/bugs") },
       { label: t("site.footer.releases"), href: `${config.github.repoUrl}/releases`, external: true },
       { label: t("site.footer.legal"), href: route("/legal") },
       { label: t("legal.privacy"), href: route("/legal/privacy-policy") },
@@ -36,6 +37,7 @@ export function siteLinks(t: Translate, route: (path: string) => string) {
         links: [
           { label: "Download", href: route("/") },
           { label: "Plugins", href: route("/plugins") },
+          { label: "Report a bug", href: route("/bugs") },
           { label: t("nav.github"), href: config.github.repoUrl, external: true },
           { label: t("site.footer.releases"), href: `${config.github.repoUrl}/releases`, external: true },
         ],

@@ -19,7 +19,6 @@ export const config = {
   // Social links
   social: {
     twitter: "",
-    discord: "",
   },
 
   // Static stats (used on landing page)

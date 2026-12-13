@@ -1,7 +1,7 @@
 import { initYoga } from "@textjs/core"
 import { createHostInput } from "@textjs/app/experimental"
 import { renderToConsole } from "@textjs/react"
-import { EmbeddedOrbt } from "../.upstream/opencode-console/embed"
+import { EmbeddedOpenCode } from "../.upstream/opencode-console/embed"
 import { createDemoClient } from "../.upstream/opencode-console/lib/demo"
 
 // opencode.try(): Orbt Lite, the Orbt TUI built with Text.js, in sandbox mode. Its
@@ -30,7 +30,7 @@ export async function start(options: { away?: () => boolean; onExit?: () => void
     options.onExit?.()
   }
   // The app sets its own theme (Orbt dark), like the native TUI.
-  const root = await renderToConsole(<EmbeddedOrbt client={createDemoClient()} onExit={exit} />, {
+  const root = await renderToConsole(<EmbeddedOpenCode client={createDemoClient()} onExit={exit} />, {
     responsive: true,
     input: input.engine,
   })

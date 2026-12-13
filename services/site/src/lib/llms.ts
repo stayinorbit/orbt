@@ -61,7 +61,6 @@ export async function llmsText(locale: Locale) {
       page("/legal/privacy-policy"),
       page("/legal/terms-of-service"),
       `- ${link("Full site", context.route("/llms-full.txt"))}: every page above in one Markdown file`,
-      `- ${link("Discord", config.social.discord)}: the community`,
       `- ${link("humans.txt", context.route("/humans.txt"))}: the team and contributors behind Orbt, as plain text`,
       `- ${link("X", config.social.twitter)}: announcements`,
       `- ${link("Status", "https://status.opencode.ai")}: service status`,

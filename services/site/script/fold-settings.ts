@@ -28,18 +28,22 @@ const designWrites = [
   "component/site/home-order.tsx",
 ]
 
-const root = path.resolve(import.meta.dirname, "..", "src")
-const settingsModule = path.join(root, "component/site/settings.ts")
+// Vite hands module ids with forward slashes, also on Windows, so every path here is normalized to
+// them; otherwise the checks below silently skip every module.
+const normalize = (file: string) => file.replaceAll("\\", "/")
+
+const root = normalize(path.resolve(import.meta.dirname, "..", "src"))
+const settingsModule = normalize(path.join(root, "component/site/settings.ts"))
 // Modules that export `siteSettings`: its own and Site's re-export.
-const settingsModules = [settingsModule, path.join(root, "component/site/site.tsx")]
+const settingsModules = [settingsModule, normalize(path.join(root, "component/site/site.tsx"))]
 const designModules = [
-  path.join(root, "component/site/design-copy.ts"),
-  path.join(root, "component/site/design-mode.tsx"),
+  normalize(path.join(root, "component/site/design-copy.ts")),
+  normalize(path.join(root, "component/site/design-mode.tsx")),
 ]
 // A page's link preview card (lib/og.ts), from og-images.json, which script/og.ts writes before the
 // build: `ogImage("/press")` becomes the card itself, so a page whose cards are all named that way
 // doesn't download the list.
-const ogModule = path.join(root, "lib/og.ts")
+const ogModule = normalize(path.join(root, "lib/og.ts"))
 const ogCards = path.join(root, "lib/og-images.json")
 const candidate =
   /\b(siteSettings|siteSettingsDefaults|setSiteSetting|designMode|designEditing|designCopy|ogImage|data-design|import\.meta\.env\.(DEV|PROD))\b/
@@ -64,7 +68,7 @@ export function foldSettingsForProduction(): Plugin {
       ].join("\n")
     },
     async transform(code, id) {
-      const file = id.split("?")[0]
+      const file = normalize(id.split("?")[0])
       const result = foldModule(code, file, cards)
       if (!result?.code) return
       // FOLD_DEBUG=<directory> writes each folded module there, to see what production compiles.
@@ -83,13 +87,13 @@ export function foldSettingsForProduction(): Plugin {
       const modules = Object.values(bundle)
         .flatMap((chunk) => (chunk.type === "chunk" ? Object.entries(chunk.modules) : []))
         .map(([id, module]) => ({
-          file: id.split("?")[0],
+          file: normalize(id.split("?")[0]),
           code: (module.code ?? "").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ""),
         }))
-        .filter((module) => module.file.startsWith(root + path.sep) && module.file !== settingsModule)
+        .filter((module) => module.file.startsWith(root + "/") && module.file !== settingsModule)
       const name = (file: string) => path.relative(root, file)
       const written = modules
-        .filter((module) => !designWrites.some((file) => module.file === path.join(root, file)))
+        .filter((module) => !designWrites.some((file) => module.file === normalize(path.join(root, file))))
         .flatMap((module) =>
           [...module.code.matchAll(/(?<!function )\bsetSiteSetting(?:\$\d+)?\(\s*(?:"(\w+)"|([^,)]+))/g)]
             .map((match) => match[1] ?? `<${match[2].trim()}>`)
@@ -117,7 +121,8 @@ export function foldSettingsForProduction(): Plugin {
  * loads.
  */
 export function foldModule(code: string, file: string, cards: Record<string, unknown> = {}, trimImports = false) {
-  if (!file.startsWith(root + path.sep) || !/\.(ts|tsx)$/.test(file)) return
+  file = normalize(file)
+  if (!file.startsWith(root + "/") || !/\.(ts|tsx)$/.test(file)) return
   if (file === settingsModule || designModules.includes(file)) return
   if (!candidate.test(code)) return
   // Babel installs its own Error.prepareStackTrace on first use, which breaks Error.captureStackTrace
@@ -267,15 +272,17 @@ function readImports(program: NodePath<types.Program>, file: string): Imports {
 }
 
 function resolveSource(source: string, file: string) {
-  if (source.startsWith("~/")) return withExtension(path.join(root, source.slice(2)))
-  if (source.startsWith(".")) return withExtension(path.resolve(path.dirname(file), source))
+  if (source.startsWith("~/")) return normalize(withExtension(path.join(root, source.slice(2))))
+  if (source.startsWith(".")) return normalize(withExtension(path.resolve(path.dirname(file), source)))
   return source
 }
 
 function withExtension(file: string) {
-  if (/\.(ts|tsx)$/.test(file)) return file
+  if (/\.(ts|tsx)$/.test(file)) return normalize(file)
   const known = [...settingsModules, ...designModules, ogModule]
-  return [".ts", ".tsx"].map((extension) => file + extension).find((name) => known.includes(name)) ?? file
+  return (
+    [".ts", ".tsx"].map((extension) => normalize(file + extension)).find((name) => known.includes(name)) ?? file
+  )
 }
 
 function isImported(identifier: NodePath<types.Identifier>, name: string) {

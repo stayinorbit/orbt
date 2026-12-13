@@ -61,7 +61,10 @@ await cp(output, assets, {
   recursive: true,
   filter: (file) => !inBucket(path.relative(output, file)),
 })
-const shipped = await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd: assets, dot: true }))
+// Glob reports Windows paths with backslashes; the fixed URLs below use forward slashes.
+const shipped = (await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd: assets, dot: true }))).map((file) =>
+  file.replaceAll("\\", "/"),
+)
 // Every opencode.json and V1 TUI config names these as its $schema; /openapi.json is the protocol's.
 // The V2 config names /v2/cli.json.
 const fixed = ["config.json", "tui.json", "openapi.json", "v2/cli.json"].filter(

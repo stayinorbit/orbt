@@ -277,7 +277,6 @@ export const dict = {
   "error.page.action.updateTo": "Kemas kini ke {{version}}",
   "error.page.circular": "[Bersepusing]",
   "error.page.report.prefix": "Sila laporkan ralat ini kepada pasukan Orbt",
-  "error.page.report.discord": "di Discord",
   "error.page.version": "Versi: {{version}}",
   "error.dev.rootNotFound":
     "Elemen root tidak ditemui. Adakah anda terlupa menambahnya ke index.html anda? Atau mungkin atribut id telah tersalah eja?",

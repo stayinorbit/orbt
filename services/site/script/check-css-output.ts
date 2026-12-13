@@ -17,8 +17,10 @@ const budgets = { shell: 27.5 * 1024, notFound: 26 * 1024, other: 10.5 * 1024 }
 const lowered: string[] = []
 const over: string[] = []
 const shells: string[] = []
-for await (const file of new Glob("**/*.css").scan(root)) {
-  const css = await Bun.file(path.join(root, file)).text()
+for await (const entry of new Glob("**/*.css").scan(root)) {
+  // Glob reports Windows paths with backslashes.
+  const file = entry.replaceAll("\\", "/")
+  const css = await Bun.file(path.join(root, entry)).text()
   if (css.includes("--lightningcss-")) lowered.push(file)
   if (!file.startsWith("_build/assets/")) continue
   const shell = path.basename(file).startsWith("shell-")

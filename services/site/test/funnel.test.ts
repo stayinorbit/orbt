@@ -29,6 +29,8 @@ const surfaces: Record<string, string | undefined> = {
   "/no-such-page": "www-other",
   "/plugins": "www-plugins",
   "/plugins/admin": "www-plugins",
+  "/bugs": "www-bugs",
+  "/bugs/admin": "www-bugs",
 }
 
 describe("funnel config", () => {

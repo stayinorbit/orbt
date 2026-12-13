@@ -220,7 +220,7 @@ export function pressContent(t: Translate, route: (path: string) => string) {
           body: "For help with Orbt, open an issue or ask the community. For account and billing questions, email us.",
           links: [
             { text: "GitHub issues", href: `${config.github.repoUrl}/issues` },
-            { text: "Discord", href: config.social.discord },
+            { text: "Report a bug", href: "/bugs" },
             { text: "help@anoma.ly", href: "mailto:help@anoma.ly" },
           ],
         },

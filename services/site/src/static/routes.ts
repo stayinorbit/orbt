@@ -6,7 +6,16 @@
  * page at all. The development server keeps them all hydrated: Design mode and Settings need the
  * app. perf/serve.ts serves a production build to try them.
  */
-export const staticPaths = ["/", "/legal", "/legal/privacy-policy", "/legal/terms-of-service", "/plugins", "/plugins/admin"]
+export const staticPaths = [
+  "/",
+  "/legal",
+  "/legal/privacy-policy",
+  "/legal/terms-of-service",
+  "/plugins",
+  "/plugins/admin",
+  "/bugs",
+  "/bugs/admin",
+]
 
 /** The static route a path (without its locale) is, if any. No imports, so the browser can use it too. */
 export function staticPath(path: string) {

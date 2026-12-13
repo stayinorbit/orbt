@@ -1,6 +1,7 @@
 import path from "node:path"
 import raw from "../../data/plugins.json?raw"
 import { Resource } from "#resource"
+import { secret } from "~/lib/secret"
 import { registry, type PluginEntry } from "./schema"
 
 /** Where the registry came from. The admin page shows it. */
@@ -14,15 +15,6 @@ export type RegistryRead = {
 const CACHE_MS = 15_000
 
 let cache: { at: number; value: RegistryRead } | undefined
-
-/** A Worker secret or a process environment variable, whichever this runtime has. */
-export function secret(name: string) {
-  try {
-    return Resource[name].value
-  } catch {
-    return undefined
-  }
-}
 
 export function adminToken() {
   return secret("PLUGIN_ADMIN_TOKEN")

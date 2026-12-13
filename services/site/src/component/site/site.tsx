@@ -544,7 +544,7 @@ export function Site(props: {
     navAll()[index]?.company &&
     !navAll()[index - 1]?.company &&
     nav().some((item) => item.company)
-  // Settings › Footer links: "community" drops X and turns Discord into "Community", in both footers.
+  // Settings › Footer links: "community" is the default set, in both footers.
   const footerLinks = <T extends { label: string; href: string }>(items: readonly T[]) =>
     items
       .filter((item) => siteSettings.footerLinks === "classic" || !("social" in item))

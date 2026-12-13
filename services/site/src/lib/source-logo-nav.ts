@@ -17,12 +17,12 @@ const extra = [
 
 const secondaryDescriptions: Record<string, string> = {
   "/legal": "privacy policy and terms",
+  "/bugs": "tell us what broke",
   "https://status.opencode.ai": "live system status",
 }
 
 /**
- * The sidebar's secondary nav as it shows by default (Settings › Footer links "community": no X,
- * Discord named "Community"), then Status. The language picker isn't a page, so it has no row.
+ * The sidebar's secondary nav as it shows by default (Settings › Footer links "community"), then Status. The language picker isn't a page, so it has no row.
  */
 function defaultSecondary() {
   const links = siteLinks(translator("en"), (path) => path)

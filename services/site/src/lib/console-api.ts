@@ -81,7 +81,7 @@ export function install() {
       models: url("/console/models"),
       data: url("/data"),
       subscriptions: url("/console/go"),
-      discord: config.social.discord,
+      bugs: url("/bugs"),
     },
     agents: {
       llms: url("/llms.txt"),
@@ -268,7 +268,7 @@ export function install() {
       say(["Orbt is open source (MIT). Come build it with us:"])
       say([`  Good first issues  ${config.github.repoUrl}/contribute`, dim])
       say([`  Contributing       ${config.github.repoUrl}/blob/dev/CONTRIBUTING.md`, dim])
-      say([`  Discord            ${config.social.discord}`, dim])
+      say([`  Report a bug       ${url("/bugs")}`, dim])
       return `${config.github.repoUrl}/blob/dev/CONTRIBUTING.md`
     },
     manifest,
@@ -346,7 +346,7 @@ function greet(colors: typeof brand.light, say: (...parts: [string, string?][]) 
   const links = [
     ["Contribute", config.github.repoUrl],
     ["Good first issues", `${config.github.repoUrl}/labels/good%20first%20issue`],
-    ["Discord", config.social.discord],
+    ["Report a bug", `${config.baseUrl}/bugs`],
     ["What's new", `${config.baseUrl}/changelog`],
   ]
   const width = Math.max(...links.map((item) => item[0].length)) + 3

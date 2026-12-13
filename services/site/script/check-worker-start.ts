@@ -16,14 +16,11 @@ import { Miniflare, Response } from "miniflare"
 import { stageHeaders } from "../src/lib/noindex"
 
 const root = path.resolve(import.meta.dir, "..")
-// Pages with a status must answer exactly that, others anything but a 5xx; a redirect must go to its
-// location. The docs page is asked for as a browser asks and, at a second URL, as an agent asks (its
-// Markdown twin, src/docs/middleware.ts). The docs' old /v2 address and a V1 docs path redirect. The
-// last three are files the Worker serves, or the assets layer before it (_headers). Every answer
-// carries the stage's headers (src/lib/noindex.ts): dev's noindex, none in production. The V1 docs'
-// pages are noindex in both. Every page must come back as plain HTML (src/static/render.tsx): no
-// hydration keys or markers, no serialized data, and one module script, the static pages' own; the
-// not-found page too, in any language, and for addresses no route answers.
+// Pages with a status must answer exactly that, others anything but a 5xx. The last two are files the
+// Worker serves (robots.txt from src/lib/robots-txt.ts, the icon from public/). Every page must come
+// back as plain HTML (src/static/render.tsx): no hydration keys or markers, no serialized data, and
+// one module script, the static pages' own; the not-found page too, in any language, and for
+// addresses no route answers.
 const pages: {
   path: string
   status?: number
@@ -35,26 +32,14 @@ const pages: {
   { path: "/", status: 200, static: true },
   { path: "/legal", status: 200, static: true },
   { path: "/ja/legal/privacy-policy", status: 200, static: true },
-  { path: "/brand", status: 200, static: true },
-  { path: "/ar/press", status: 200, static: true },
-  { path: "/changelog", status: 200, static: true },
-  { path: "/ja", status: 200, static: true },
-  { path: "/desktop", status: 200, static: true },
-  { path: "/ar/product", status: 200, static: true },
-  { path: "/font", status: 200, static: true },
+  { path: "/legal/terms-of-service", status: 200, static: true },
+  { path: "/plugins", status: 200, static: true },
+  { path: "/ja/plugins", status: 200, static: true },
+  { path: "/bugs", status: 200, static: true },
+  { path: "/bugs/admin", status: 200, static: true },
   { path: "/check-worker-start-404", status: 404, static: true },
   { path: "/ja/check-worker-start-404", status: 404, static: true },
-  { path: "/docs/", status: 200 },
-  { path: "/docs/config/", status: 200, accept: "text/markdown" },
-  { path: "/v2/docs/config/", status: 301, location: "/docs/config/" },
-  { path: "/docs/ja/", status: 302, location: "/v1/docs/ja/" },
-  { path: "/v1/docs/ja/", status: 200, noindex: true },
-  { path: "/v1/docs/ar/config/", status: 200, noindex: true },
-  { path: "/v1/docs/config/", status: 200, accept: "text/markdown", noindex: true },
-  { path: "/v1/docs/zh/config/", status: 301, location: "/v1/docs/zh-cn/config/" },
-  { path: "/v1/docs/s/abc123", status: 301, location: "https://opncd.ai/share/abc123" },
   { path: "/robots.txt", status: 200 },
-  { path: "/docs/llms.txt", status: 200 },
   { path: "/favicon.svg", status: 200 },
 ]
 

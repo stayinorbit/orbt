@@ -1,4 +1,4 @@
-import { FEEDBACK_URL } from "@/feedback"
+import { bugReportUrl } from "@/feedback"
 import { TextField } from "@opencode/ui/text-field"
 import type { captureException } from "@sentry/solid"
 import { Logo } from "@opencode/ui/logo"
@@ -498,10 +498,14 @@ export const ErrorPage: Component<ErrorPageProps> = (props) => {
             <button
               type="button"
               class="flex items-center text-text-interactive-base gap-1"
-              onClick={() => platform.openExternal(FEEDBACK_URL)}
+              onClick={() =>
+                platform.openExternal(
+                  bugReportUrl({ version: platform.version, os: platform.os, source: "error" }),
+                )
+              }
             >
-              <div>{language.t("error.page.report.discord")}</div>
-              <Icon name="discord" class="text-text-interactive-base" />
+              <div>{language.t("error.page.report.site")}</div>
+              <Icon name="link" class="text-text-interactive-base" />
             </button>
           </div>
           <Show when={platform.version}>

@@ -425,7 +425,7 @@ export const pressCopyStyles = ["label", "link", "icon", "click", "button"] as c
 export const pressMediaLayouts = ["products", "strip", "thumbnails", "filmstrip", "grid", "wall", "fan"] as const
 // The footer links: one list in the sidebar column, or Next.js-style columns above the wordmark.
 export const footerLayouts = ["list", "columns"] as const
-// The footer list's social links: "community" (Discord as "Community", no X) or "classic" (X and Discord).
+// The footer list's link sets. "community" is the default; "classic" is kept for saved designs.
 export const footerLinkSets = ["community", "classic"] as const
 // How many status bars the footer shows, the most recent first from the right. All six render and
 // the site root's data-status-bars hides the older ones, so the count can change before hydration.

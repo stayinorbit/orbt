@@ -23,6 +23,7 @@ const pages = new Set([
   "font",
   "legal",
   "plugins",
+  "bugs",
 ])
 // Development tools, which report nothing.
 const tools = new Set(["dev"])

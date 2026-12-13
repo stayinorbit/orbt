@@ -48,6 +48,8 @@ const islands: {
   { selector: '[data-component="arcade-404"]', when: "idle", load: () => import("./islands/arcade") },
   { selector: "[data-plugin-registry]", when: "idle", load: () => import("./islands/plugins") },
   { selector: "[data-plugin-admin]", when: "idle", load: () => import("./islands/plugin-admin") },
+  { selector: "[data-bug-form]", when: "idle", load: () => import("./islands/bugs") },
+  { selector: "[data-bugs-admin]", when: "idle", load: () => import("./islands/bugs-admin") },
 ]
 
 export function startIslands() {

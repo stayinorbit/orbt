@@ -13,7 +13,6 @@ export const dict = {
   "nav.language": "Jezik",
   "nav.logoHome": "Orbt početna",
   "footer.changelog": "Dnevnik promjena",
-  "footer.discord": "Discord",
   "footer.x": "X",
   "footer.wordmark.name": "Orbt",
   "footer.wordmark.letters": "Slova Orbt logotipa",

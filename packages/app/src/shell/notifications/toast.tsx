@@ -1,16 +1,24 @@
 import { Icon, type IconProps } from "@opencode/ui/icon"
 import { Toast, showToast, type ToastOptions } from "@opencode/ui/toast"
 import { createEffect, type JSX } from "solid-js"
-import { Predicate } from "effect"
+import { Predicate, Schema } from "effect"
+import { bugReportUrl } from "@/feedback"
 import { useLanguage } from "@/runtime/i18n/language"
-import { acknowledgeLocalStorageNotice, localStorageNoticePending } from "@/runtime/persistence/storage"
+import { usePlatform } from "@/runtime/platform/platform"
+import { Persist, acknowledgeLocalStorageNotice, localStorageNoticePending, persisted } from "@/runtime/persistence/storage"
 
 type AppToastOptions = Omit<ToastOptions, "icon"> & {
   icon?: IconProps["name"]
 }
 
+const BugReportNotice = Schema.Struct({ dismissedVersion: Schema.String })
+
 export function ToastRegion() {
   const language = useLanguage()
+  const platform = usePlatform()
+  const [bugReportNotice, setBugReportNotice] = persisted(Persist.global("bug-report-notice"), BugReportNotice, {
+    dismissedVersion: "",
+  })
 
   // A write can fail before this region mounts, so the notice waits in storage state until shown once.
   createEffect(() => {
@@ -20,6 +28,26 @@ export function ToastRegion() {
       variant: "error",
       title: language.t("toast.storage.writeFailed.title"),
       description: language.t("toast.storage.writeFailed.description"),
+    })
+  })
+
+  // Once per version: this is where a user learns that bugs go to the Orbt site, not a chat server.
+  createEffect(() => {
+    const version = platform.version
+    if (!version || bugReportNotice.dismissedVersion === version) return
+    setBugReportNotice((notice) => ({ ...notice, dismissedVersion: version }))
+    showAppToast({
+      icon: "help",
+      title: language.t("toast.bugReport.title"),
+      description: language.t("toast.bugReport.description"),
+      persistent: true,
+      actions: [
+        {
+          label: language.t("toast.bugReport.action"),
+          onClick: () => platform.openExternal(bugReportUrl({ version, os: platform.os, source: "startup" })),
+        },
+        { label: language.t("toast.bugReport.dismiss"), onClick: "dismiss" },
+      ],
     })
   })
 

@@ -1111,6 +1111,11 @@ export const dict = {
   "settings.marketplace.group.yours": "Your plugins and skills",
   "settings.marketplace.group.yoursHint": "Built here: plugins loaded from a local path and skills on disk.",
   "settings.marketplace.group.catalog": "Marketplace",
+  "settings.marketplace.roadmap.title": "In development",
+  "settings.marketplace.roadmap.marketplace":
+    "The Marketplace is still in its development phase. You can already browse, add and remove skills and plugins; the full experience, with richer listings and easier publishing, will be added soon.",
+  "settings.marketplace.roadmap.upcoming":
+    "Other features are in development too: the News panel and Research Papers are being built and will launch soon.",
   "settings.marketplace.empty.yours":
     "Nothing you built is visible to this server yet. A plugin in the plugins folder and a skill in the skills folder show up here.",
   "settings.marketplace.noResults": "No listings match your search.",

@@ -367,6 +367,11 @@ export function MarketplaceBrowser() {
               )}
             </For>
           </nav>
+          <div class="mkt-roadmap">
+            <h3>{language.t("settings.marketplace.roadmap.title")}</h3>
+            <p>{language.t("settings.marketplace.roadmap.marketplace")}</p>
+            <p>{language.t("settings.marketplace.roadmap.upcoming")}</p>
+          </div>
           <Show when={offline()}>
             <div class="mkt-banner">
               <Icon name="circle-exclamation" />

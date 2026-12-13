@@ -1,7 +1,8 @@
 import type { DownloadPlatform } from "~/routes/download/types"
 import type { Key } from "~/i18n"
+import releaseAssets from "./release-assets.json"
 import { detectPlatform, requestPlatform } from "~/lib/platform"
-import { desktopBuild, desktopDownload, desktopOS, type OS } from "~/lib/desktop-build"
+import { desktopAssets, desktopBuild, desktopDownload, desktopOS, type OS } from "~/lib/desktop-build"
 
 export { desktopAssets, desktopOS, getDownloadHref, updateApi, type OS } from "~/lib/desktop-build"
 
@@ -48,5 +49,15 @@ export const desktopBuilds = [
   { platform: "Linux", label: "download.platform.linuxAppImageX64", id: "linux-x64-appimage" },
   { platform: "Linux", label: "download.platform.linuxAppImageArm64", id: "linux-aarch64-appimage" },
 ] as const satisfies readonly { platform: string; label: Key; id: DownloadPlatform }[]
+
+/** Builds whose installer is published on the pinned GitHub release. An empty asset list means unknown. */
+export function filterDesktopBuilds(assets: readonly string[]) {
+  const names = new Set(assets)
+  if (!names.size) return desktopBuilds
+  return desktopBuilds.filter((build) => names.has(desktopAssets[build.id]))
+}
+
+/** The builds the home page offers, from the release assets written by script/release-assets.ts. */
+export const availableDesktopBuilds = () => filterDesktopBuilds(releaseAssets.assets)
 
 export { desktopInstall } from "~/lib/install-commands"

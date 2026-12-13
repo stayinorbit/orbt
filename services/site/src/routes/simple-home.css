@@ -102,6 +102,13 @@
   background: var(--sh-accent-hover);
 }
 
+.sh-primary-empty {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sh-text-muted);
+}
+
 .sh-builds {
   margin-top: 8px;
   display: flex;

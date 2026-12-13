@@ -11,7 +11,7 @@
     }
   },
   "scripts": {
-    "dev": "bun run generate && bun ./script/build-stamp.ts --dev && bun ./script/og.ts && vite dev --host 0.0.0.0",
+    "dev": "bun run generate && bun ./script/build-stamp.ts --dev && bun ./script/release-assets.ts && bun ./script/og.ts && vite dev --host 0.0.0.0",
     "build": "bun script/build.ts",
     "deploy:dev": "bun script/build.ts --mode dev && cf deploy --prebuilt --mode dev",
     "deploy:production": "bun script/build.ts --mode production && cf deploy --prebuilt --mode production",

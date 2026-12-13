@@ -1,7 +1,8 @@
 import { Title, Meta } from "@solidjs/meta"
+import { Show } from "solid-js"
 import { useI18n } from "~/context/i18n"
 import { config } from "~/config"
-import { desktopBuilds, getDownloadHref, getDownloadPlatform, requestOS } from "~/lib/download"
+import { availableDesktopBuilds, getDownloadHref, requestOS } from "~/lib/download"
 import "./simple-home.css"
 
 /**
@@ -13,8 +14,17 @@ export default function Home() {
   const i18n = useI18n()
   // The visitor's OS from the request, so the main button is right before any script runs.
   const os = requestOS()
-  const primary = getDownloadHref(getDownloadPlatform(os))
-  const primaryLabel = os ? `Download for ${os}` : "Download Orbt"
+  // Only platforms whose installer is published on the pinned GitHub release get a button. When the
+  // release list is empty (a build without GitHub access) every known build is offered as before.
+  const builds = availableDesktopBuilds()
+  const matching = builds.find((build) => build.platform === os)
+  const primary = matching ?? builds[0]
+  const platforms = [...new Set(builds.map((build) => build.platform))].join(", ")
+  const primaryLabel = primary
+    ? matching
+      ? `Download for ${os}`
+      : `Download for ${primary.platform}`
+    : "No installers are published yet"
 
   return (
     <main class="sh-page">
@@ -48,12 +58,20 @@ export default function Home() {
             <span>Download Orbt</span>
             <span class="sh-badge">Free</span>
           </div>
-          <a class="sh-primary" href={primary} data-desktop-download>
-            {primaryLabel}
-            <span aria-hidden="true"> →</span>
-          </a>
+          <Show
+            when={primary}
+            keyed
+            fallback={<p class="sh-primary-empty">{primaryLabel}</p>}
+          >
+            {(build) => (
+              <a class="sh-primary" href={getDownloadHref(build.id)} data-desktop-download>
+                {primaryLabel}
+                <span aria-hidden="true"> →</span>
+              </a>
+            )}
+          </Show>
           <div class="sh-builds">
-            {desktopBuilds.map((build) => (
+            {builds.map((build) => (
               <a href={getDownloadHref(build.id)}>
                 <span>{i18n.t(build.label)}</span>
                 <span aria-hidden="true">→</span>
@@ -76,7 +94,7 @@ export default function Home() {
         </nav>
 
         <p class="sh-note">
-          Available for Windows, macOS and Linux.{" "}
+          {platforms ? `Available for ${platforms}.` : "No installers are published yet."}{" "}
           <a href="/legal/privacy-policy">Privacy Policy</a> ·{" "}
           <a href="/legal/terms-of-service">Terms of Service</a>
         </p>

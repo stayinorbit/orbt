@@ -1,0 +1,8 @@
+{
+  "tag": "S1.0.0",
+  "assets": [
+    "latest.yml",
+    "orbt-desktop-win-x64.exe",
+    "orbt-desktop-win-x64.exe.blockmap"
+  ]
+}

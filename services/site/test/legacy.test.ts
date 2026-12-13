@@ -63,7 +63,8 @@ describe("legacy redirects", () => {
     const share = get("/s/abc123")
     expect(share?.status).toBe(301)
     expect(share?.headers.get("Location")).toBe("https://opncd.ai/share/abc123")
-    expect(get("/ide/", { locale: "de" })?.headers.get("Location")).toBe("/v1/docs/ide/")
+    expect(get("/ide/", { locale: "de" })?.headers.get("Location")).toBe("/de")
+    expect(get("/ide/")?.headers.get("Location")).toBe("/")
     expect(get("/ideas")).toBeUndefined()
   })
 

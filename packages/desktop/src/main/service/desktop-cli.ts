@@ -30,7 +30,7 @@ export interface Resolved {
 
 export interface Interface {
   readonly resolve: Effect.Effect<Resolved>
-  readonly install: Effect.Effect<string, Error>
+  readonly install: (directory?: string) => Effect.Effect<string, Error>
   /** Runs the bundled CLI with these arguments and returns its standard output. */
   readonly run: (args: readonly string[], timeoutMs?: number) => Effect.Effect<string, Error>
 }
@@ -41,22 +41,39 @@ export const layer = Layer.effect(
   Service,
   Effect.gen(function* () {
     const path = yield* Path.Path
+    const fs = yield* FileSystem.FileSystem
 
     // A failed lookup (for example a stage copy that antivirus held open) runs again on the next use.
     const resolve = yield* DesktopCliState.make(
       make().pipe(Effect.provide(yield* Effect.context<FileSystem.FileSystem | Path.Path>()), Effect.orDie),
     )
 
-    const install = Effect.gen(function* () {
-      if (process.platform !== "darwin") return yield* Effect.fail(new Error("CLI installation requires macOS"))
-      const cli = yield* resolve
+    const install = (directory?: string) =>
+      Effect.gen(function* () {
+        const cli = yield* resolve
 
-      if (!cli.binary) return yield* Effect.fail(new Error("Bundled CLI executable is unavailable"))
-      const home = app.getPath("home")
-      yield* runInstaller(cli.binary, home)
+        if (!cli.binary) return yield* Effect.fail(new Error("Bundled CLI executable is unavailable"))
 
-      return path.join(home, ".orbt", "bin", "orbt")
-    })
+        // The folder picker saves a copy the user can move; the macOS installer remains the default
+        // when no folder was chosen because it also puts `orbt` on PATH.
+        if (directory) {
+          const name = process.platform === "win32" ? "orbt.exe" : "orbt"
+          const destination = path.join(directory, name)
+
+          yield* fs.remove(destination, { force: true }).pipe(Effect.orDie)
+          yield* fs.copyFile(cli.binary, destination)
+          if (process.platform !== "win32") yield* fs.chmod(destination, 0o755)
+          yield* Effect.logInfo("CLI saved to the chosen folder", { path: destination })
+
+          return destination
+        }
+
+        if (process.platform !== "darwin") return yield* Effect.fail(new Error("CLI installation requires macOS"))
+        const home = app.getPath("home")
+        yield* runInstaller(cli.binary, home)
+
+        return path.join(home, ".orbt", "bin", "orbt")
+      })
 
     // Installing or removing a plugin runs npm, which can take minutes on a slow network.
     const run = (args: readonly string[], timeoutMs = PLUGIN_TIMEOUT_MS) =>

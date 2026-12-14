@@ -3,17 +3,21 @@ export type InstallCliOutcome =
   | { readonly ok: false; readonly error: string }
 
 /**
- * The macOS `Install CLI…` menu action. One installer runs at a time, and a click while it runs or while its result
- * dialog is open does nothing: two installers would write the same `~/.opencode/bin/opencode` and shell profiles.
+ * The `Install CLI…` menu action. A folder picker asks where to save the executable first; one
+ * install runs at a time, and a click while it runs or while its result dialog is open does nothing.
  */
 export type InstallCliState =
   | { readonly status: "idle"; readonly attempt: number }
+  | { readonly status: "picking"; readonly attempt: number }
   | { readonly status: "installing"; readonly attempt: number }
   | { readonly status: "presenting"; readonly attempt: number; readonly outcome: InstallCliOutcome }
   | { readonly status: "disposed" }
 
 export type InstallCliEvent =
   | { readonly type: "install.requested" }
+  /** The user chose a folder; cancel leaves the machine idle. */
+  | { readonly type: "folder.picked"; readonly attempt: number; readonly directory: string }
+  | { readonly type: "folder.cancelled"; readonly attempt: number }
   | { readonly type: "install.succeeded"; readonly attempt: number; readonly path: string }
   /** Any failure, timeout or defect of the install. */
   | { readonly type: "install.failed"; readonly attempt: number; readonly error: string }
@@ -21,7 +25,8 @@ export type InstallCliEvent =
   | { readonly type: "disposed" }
 
 export type InstallCliCommand =
-  | { readonly type: "run-install"; readonly attempt: number }
+  | { readonly type: "pick-folder"; readonly attempt: number }
+  | { readonly type: "run-install"; readonly attempt: number; readonly directory: string }
   | { readonly type: "show-dialog"; readonly attempt: number; readonly outcome: InstallCliOutcome }
 
 export type InstallCliTransition = { readonly state: InstallCliState; readonly commands: readonly InstallCliCommand[] }
@@ -41,12 +46,24 @@ export function transitionInstallCli(state: InstallCliState, event: InstallCliEv
 
     const attempt = state.attempt + 1
 
-    return { state: { status: "installing", attempt }, commands: [{ type: "run-install", attempt }] }
+    return { state: { status: "picking", attempt }, commands: [{ type: "pick-folder", attempt }] }
   }
 
   if (event.attempt !== state.attempt) return unchanged(state)
 
-  if (state.status === "installing" && event.type !== "dialog.dismissed") {
+  if (state.status === "picking" && event.type === "folder.cancelled")
+    return { state: { status: "idle", attempt: state.attempt }, commands: [] }
+
+  if (state.status === "picking" && event.type === "folder.picked")
+    return {
+      state: { status: "installing", attempt: state.attempt },
+      commands: [{ type: "run-install", attempt: state.attempt, directory: event.directory }],
+    }
+
+  if (
+    state.status === "installing" &&
+    (event.type === "install.succeeded" || event.type === "install.failed")
+  ) {
     const outcome: InstallCliOutcome =
       event.type === "install.succeeded" ? { ok: true, path: event.path } : { ok: false, error: event.error }
 

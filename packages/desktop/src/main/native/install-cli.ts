@@ -26,9 +26,31 @@ export const createCliInstaller = Effect.fn("CliInstaller.make")(function* (desk
 
     // `DesktopCli.resolve` dies on failure, so a defect also reaches the user as a failed install. An interrupt only
     // happens on disposal, which the machine already left.
+    if (command.type === "pick-folder")
+      return void run(
+        Effect.promise(() =>
+          dialog.showOpenDialog({
+            title: nativeT("desktop.dialog.chooseFolder"),
+            buttonLabel: nativeT("desktop.dialog.chooseFolder"),
+            properties: ["openDirectory"],
+          }),
+        ).pipe(
+          Effect.flatMap((result) => {
+            const directory = result.filePaths[0]
+            return Effect.sync(() =>
+              dispatch(
+                result.canceled || !directory
+                  ? { type: "folder.cancelled", attempt }
+                  : { type: "folder.picked", attempt, directory },
+              ),
+            )
+          }),
+        ),
+      )
+
     if (command.type === "run-install")
       return void run(
-        desktopCli.install.pipe(
+        desktopCli.install(command.directory).pipe(
           Effect.exit,
           Effect.flatMap((exit) => {
             if (Exit.isSuccess(exit))

@@ -5,7 +5,7 @@
     // keep every build's star counts and release list the same, so base and head render one page.
     "command": "bun install --frozen-lockfile && (test ! -f perf/github-snapshot.json || cp perf/github-snapshot.json src/lib/github-snapshot.json) && bun script/build.ts --mode production",
     "cwd": "services/site",
-    "output": "services/site/.cloudflare/output",
+    "output": "services/site/.output",
     "env": { "GITHUB_TOKEN": "strobe-pinned-snapshot" },
   },
   "serve": {

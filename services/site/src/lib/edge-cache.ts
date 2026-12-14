@@ -1,16 +1,17 @@
 import { getRequestEvent } from "solid-js/web"
 
-// Cloudflare's cache for this Worker's location (the Workers Cache API), in production only. Dev
-// (Node) has no `caches.default`, and the Cache API does nothing on workers.dev.
+// The runtime's shared response cache, where it has one (the Workers Cache API), in production only.
+// A plain Node host has no `caches.default`, so every read goes to the source, still kept in memory.
 export function edgeCache() {
   if (import.meta.env.DEV) return
   return (globalThis as { caches?: { default?: Cache } }).caches?.default
 }
 
-/** Keeps the Worker alive after the response for `work` (ctx.waitUntil), without delaying the response. */
+/** Runs `work` after the response sends, without delaying it, where the runtime allows that. */
 export function background(work: Promise<unknown>) {
   const done = work.catch((error) => console.error("background work failed", error))
-  getRequestEvent()?.nativeEvent.waitUntil(done)
+  // The Node adapter's request carries the runtime's waitUntil; a runtime without one drops the work.
+  getRequestEvent()?.nativeEvent.waitUntil?.(done)
 }
 
 /**

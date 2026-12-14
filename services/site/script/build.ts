@@ -1,19 +1,10 @@
-// Builds the site into the Build Output Specification tree (.cloudflare/output) for
-// `cf deploy --prebuilt --mode <mode>` (package.json deploy:dev and deploy:production): the
-// SolidStart server (Nitro's cloudflare-module preset, .output/server) as the Worker and
-// .output/public as its assets. cf's own build step can't detect this project, so it deploys prebuilt.
+// Builds the site into `.output` for any Node host: the SolidStart server
+// (`.output/server/index.mjs`, run with `bun start` or `node .output/server/index.mjs`) and
+// `.output/public` for the files it serves. No host is assumed.
 //
 //   bun script/build.ts [--mode dev|production]
-import { appendFile, cp, mkdir, rm } from "node:fs/promises"
+import { appendFile, cp, rm } from "node:fs/promises"
 import path from "node:path"
-import {
-  cleanBuildOutputDir,
-  getWorkerBundleDir,
-  writeAssets,
-  writeRootConfig,
-  writeWorkerConfig,
-} from "@cloudflare/build-output-utils"
-import { resolveAndParseConfig } from "@cloudflare/config"
 import { inBucket } from "../src/lib/media"
 import { stageHeaders } from "../src/lib/noindex"
 import { retainAssets } from "./retain-assets"
@@ -22,9 +13,12 @@ const root = path.resolve(import.meta.dir, "..")
 const modeIndex = process.argv.indexOf("--mode")
 const mode = modeIndex === -1 ? "production" : process.argv[modeIndex + 1]
 if (mode !== "dev" && mode !== "production") throw new Error(`Unknown --mode ${mode}; use dev or production`)
+const origin = process.env.SITE_URL ?? (mode === "dev" ? "https://dev.orbt.dev" : "https://orbt.dev")
 // The package's own binaries (vite) for every step, as a package script would have.
 const env = {
   ...process.env,
+  // The stage every server process of this build must run with (lib/resource.ts).
+  STAGE: mode,
   PATH: `${path.join(root, "node_modules", ".bin")}${path.delimiter}${process.env.PATH ?? ""}`,
 }
 
@@ -41,20 +35,8 @@ await Bun.$`bun ./script/check-server-bundle.ts`.cwd(root).env(env)
 await Bun.$`bun ./script/check-client-bundle.ts`.cwd(root).env(env)
 await Bun.$`bun ./script/check-css-output.ts`.cwd(root).env(env)
 
-// @cloudflare/config's file loader refuses Bun; it resolves an imported config the same way.
-const parsed = await resolveAndParseConfig((await import("../cloudflare.config")).default, { isPreview: false, mode })
-if (!parsed.success) throw new Error(`cloudflare.config.ts: ${parsed.error.message}`)
-const config = parsed.data
-if (!config.worker) throw new Error("cloudflare.config.ts defines no worker")
-
-await cleanBuildOutputDir(root)
-await writeRootConfig(
-  root,
-  { accountId: config.accountId, complianceRegion: config.complianceRegion },
-  { isPreview: false, mode },
-)
-
-// Heavy media is never a Worker asset; it is served from the files bucket (src/lib/media.ts).
+// Heavy media is never a site asset; it is served from the files bucket (src/lib/media.ts). The copy
+// is what an upload to that bucket ships.
 const assets = path.join(root, "dist", "assets")
 const output = path.join(root, ".output", "public")
 await rm(assets, { recursive: true, force: true })
@@ -71,28 +53,17 @@ const shipped = (await Array.fromAsync(new Bun.Glob("**/*").scan({ cwd: assets, 
 const fixed = ["config.json", "tui.json", "openapi.json", "v2/cli.json"].filter(
   (file) => !shipped.includes(file),
 )
-if (fixed.length) throw new Error(`fixed-URL files missing from Worker assets: ${fixed.join(", ")}`)
-// The stage's headers for the assets the Worker never sees; its own responses get them from src/lib/noindex.ts.
+if (fixed.length) throw new Error(`fixed-URL files missing from the site's assets: ${fixed.join(", ")}`)
+// The stage's headers for the files the server hands out itself; its own responses get them from
+// src/lib/noindex.ts. A CDN or reverse proxy in front of the site reads this file if it understands
+// the format, and ignores it otherwise.
 const headers = Object.entries(stageHeaders(mode)).map(([name, value]) => `  ${name}: ${value}\n`)
-if (headers.length) await appendFile(path.join(assets, "_headers"), `\n/*\n${headers.join("")}`)
+if (headers.length) await appendFile(path.join(output, "_headers"), `\n/*\n${headers.join("")}\n`)
 // Open pages from earlier builds keep loading their code after this deploy (script/retain-assets.ts).
-await retainAssets(assets, mode === "dev" ? "https://dev.opencode.ai" : "https://opencode.ai")
-await writeAssets({ root, sourceDirectory: assets })
-
-const bundle = getWorkerBundleDir(root)
-await mkdir(bundle, { recursive: true })
-await cp(path.join(root, ".output", "server"), bundle, {
-  recursive: true,
-  filter: (file) => !file.endsWith("wrangler.json") && !file.endsWith(".map"),
-})
-await writeWorkerConfig({
-  root,
-  config: config.worker,
-  manifest: { type: "partial", mainModule: "index.mjs", modules: {} },
-})
-// The bundle checks read the files; this starts the Worker that would be deployed and loads pages.
-await Bun.$`bun ./script/check-worker-start.ts`.cwd(root).env(env)
-console.log(`site: built ${config.worker.name} (${mode}), ${shipped.length} assets`)
+await retainAssets(output, origin)
+// The bundle checks read the files; this starts the built server and loads pages.
+await Bun.$`bun ./script/check-server-start.ts`.cwd(root).env(env)
+console.log(`site: built .output for ${origin} (${mode}), ${shipped.length} assets`)
 
 /** In CI the snapshot is what /changelog.json serves when GitHub fails, so it must have releases. */
 async function requireSnapshot() {

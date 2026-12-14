@@ -1,5 +1,5 @@
 import type { createMiddleware } from "@solidjs/start/middleware"
-import { Resource } from "#resource"
+import { Resource } from "./resource"
 
 // dev.opencode.ai runs every merge to dev, and search engines must never list it in place of
 // opencode.ai. Every response there asks them not to index it: the Worker's (pages, Markdown,

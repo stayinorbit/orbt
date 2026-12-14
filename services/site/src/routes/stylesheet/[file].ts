@@ -1,5 +1,4 @@
 import type { APIEvent } from "@solidjs/start/server"
-import { assets } from "#resource"
 import { edgeCache } from "~/lib/edge-cache"
 
 // A page's stylesheets as one file, as pages linked them before they linked the shell's and their
@@ -22,12 +21,10 @@ export async function GET(event: APIEvent) {
   const hit = cache && (await cache.match(key).catch(() => undefined))
   if (hit) return hit
 
-  // From the assets binding: a fetch of the site's own URL would not come back to this Worker.
-  const binding = assets()
+  // The server serves its own built assets, so the files come back from this origin.
   const parts = await Promise.all(
     names.map(async (part) => {
-      const request = new Request(`${url.origin}/_build/assets/${part}.css`)
-      const response = await (binding ? binding.fetch(request) : fetch(request))
+      const response = await fetch(new Request(`${url.origin}/_build/assets/${part}.css`))
       return response.ok ? response.text() : undefined
     }),
   )

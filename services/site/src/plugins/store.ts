@@ -1,6 +1,6 @@
 import path from "node:path"
 import raw from "../../data/plugins.json?raw"
-import { Resource } from "#resource"
+import { Resource } from "~/lib/resource"
 import { secret } from "~/lib/secret"
 import { registry, type PluginEntry } from "./schema"
 

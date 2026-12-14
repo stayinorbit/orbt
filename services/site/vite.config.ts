@@ -48,10 +48,10 @@ export default defineConfig({
     }) as PluginOption,
     nitro({
       compatibilityDate: "2024-09-19",
-      preset: "cloudflare-module",
-      cloudflare: {
-        nodeCompat: true,
-      },
+      // A standard Node server (`.output/server/index.mjs`, run by `bun start` or `node`). Deploy it
+      // anywhere that runs Node: a VPS, Docker, Fly/Render/Railway, a plain `bun` process. Nitro also
+      // has presets for specific hosts (`bun`, `netlify`, `vercel`): change `preset` for those.
+      preset: "node-server",
       // Development only: Orbt Hub (packages/hub) sits under the site's own origin, so its session
       // cookie and form posts stay same-origin. The Hub serves its own /hub prefix; start it with
       // `bun run dev:hub:site`, which sets ORBT_HUB_BASE=hub.
@@ -59,11 +59,9 @@ export default defineConfig({
         "/hub": "http://127.0.0.1:4097",
         "/hub/**": "http://127.0.0.1:4097",
       },
-      // The Worker's code in one file. Nitro bundles the server build's chunks again, and Rolldown
-      // could split code the pages share with the server entry into a chunk that imports the entry
-      // back, which workerd refuses to load (5 Nov: _ssr/ssr.mjs and ssr2.mjs, "Export 'ssr_exports'
-      // is not defined"). Every module ships in the one upload anyway, so splitting saves nothing.
-      // Here, not as Nitro's top-level inlineDynamicImports: the preset's rollupConfig overrides that.
+      // The server in one file: Rolldown could otherwise split code the pages share with the server
+      // entry into a chunk that imports the entry back, and a self-importing chunk is a startup
+      // failure waiting to happen. Every module ships together, so splitting saves nothing.
       rollupConfig: { output: { inlineDynamicImports: true } },
     }),
     notFoundInDev(),
@@ -94,11 +92,8 @@ export default defineConfig({
     },
   },
   build: {
-    rollupOptions: {
-      external: ["cloudflare:workers"],
-    },
     minify: false,
-    // The stylesheets the pages load are minified even though the Worker's code is not.
+    // The stylesheets the pages load are minified even though the server's code is not.
     cssMinify: true,
     // Browsers with native light-dark() (and CSS nesting). For older targets the minifier lowers
     // light-dark() to --lightningcss-light/--lightningcss-dark variables set only where a rule

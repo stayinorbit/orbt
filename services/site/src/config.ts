@@ -9,7 +9,7 @@ export const config = {
 
   // GitHub
   github: {
-    repoUrl: "",
+    repoUrl: "https://github.com/stayinorbit/orbt",
     starsFormatted: {
       compact: "",
       full: "",

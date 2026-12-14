@@ -34,6 +34,24 @@ export default function BugsAdmin() {
 
         <p class="bug-status" data-admin-status role="status"></p>
 
+        <div class="bug-tools">
+          <label class="bug-field">
+            <span>Search reports</span>
+            <input data-search type="search" placeholder="Title, details, version…" />
+          </label>
+          <label class="bug-field">
+            <span>Status</span>
+            <select data-status>
+              <option value="all">All</option>
+              <option value="open">Open</option>
+              <option value="closed">Closed</option>
+            </select>
+          </label>
+          <button class="bug-button" type="button" data-export>
+            Export CSV
+          </button>
+        </div>
+
         <div class="bug-list" data-admin-list></div>
 
         <template data-admin-entry>

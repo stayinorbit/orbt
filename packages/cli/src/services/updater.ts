@@ -11,7 +11,11 @@ import type { Policy } from "./updater-action"
 export const methods = ["curl", "npm", "pnpm", "bun", "yarn", "vp", "brew", "winget"] as const
 
 export type Method = (typeof methods)[number]
-export type RunResult = { readonly type: "available" | "installed"; readonly version: string }
+export type RunResult = {
+  readonly type: "available" | "installed"
+  readonly version: string
+  readonly url?: string
+}
 export type CheckResult = RunResult | { readonly type: "unavailable"; readonly message: string }
 
 export class UpgradeError extends Error {
@@ -80,6 +84,24 @@ function resultDetail(result: { code: number; stdout: string; stderr: string }) 
 // would replace this build, so every update path is disabled. Uninstall still works.
 const updatesDisabledMessage = "Updates are disabled in this build of Orbt."
 
+/** The release that drives the notify-only update check; no auto-install is attempted. */
+const releaseApi = "https://api.github.com/repos/stayinorbit/orbt-release/releases/latest"
+
+/** Just the fields the updater needs from GitHub's latest-release response. */
+export function releaseInfo(value: unknown) {
+  if (typeof value !== "object" || value === null) return
+  const release = value as Record<string, unknown>
+  if (typeof release.tag_name !== "string" || typeof release.html_url !== "string") return
+  if (!release.tag_name || !release.html_url) return
+  return { version: release.tag_name, url: release.html_url }
+}
+
+function browserCommand(url: string): readonly [string, readonly string[]] {
+  if (process.platform === "win32") return ["cmd", ["/c", "start", "", url]]
+  if (process.platform === "darwin") return ["open", [url]]
+  return ["xdg-open", [url]]
+}
+
 export interface Interface {
   readonly run: (onInstall?: (version: string) => void) => Effect.Effect<RunResult | undefined>
   readonly check: () => Effect.Effect<CheckResult | undefined, Error>
@@ -89,6 +111,8 @@ export interface Interface {
   readonly managed: (version?: string) => Effect.Effect<UpgradeError | undefined, Error>
   readonly latest: (method?: Method) => Effect.Effect<string, Error>
   readonly upgrade: (method: Method, version: string) => Effect.Effect<void, Error>
+  /** Opens the release page in the user's browser; only used by the notify-only flow. */
+  readonly open: (url: string) => Effect.Effect<void>
   readonly removal: (
     method: Method,
   ) => { readonly command: ReadonlyArray<string>; readonly run: Effect.Effect<void, Error> } | undefined
@@ -284,16 +308,40 @@ const make = Effect.gen(function* () {
     return yield* Effect.fail(new Error(updatesDisabledMessage))
   })
   const check = Effect.fnUntraced(function* () {
-    return {
-      type: "unavailable" as const,
-      message: updatesDisabledMessage,
-    }
+    const response = yield* Effect.tryPromise({
+      try: () =>
+        fetch(releaseApi, {
+          headers: {
+            Accept: "application/vnd.github+json",
+            "User-Agent": "Orbt",
+            ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
+          },
+          signal: AbortSignal.timeout(10_000),
+        }),
+      catch: () => new Error("The release service could not be reached."),
+    }).pipe(Effect.orElseSucceed(() => undefined))
+    const body = response?.ok
+      ? yield* Effect.tryPromise({
+          try: () => response.json(),
+          catch: () => new Error("The release response could not be read."),
+        }).pipe(Effect.orElseSucceed(() => undefined))
+      : undefined
+    const info = releaseInfo(body)
+    if (!info) return undefined
+    return { type: "available" as const, version: info.version, url: info.url }
   })
-  const run = Effect.fnUntraced(function* (_onInstall: (version: string) => void = () => {}) {
-    return undefined
+  const run = Effect.fnUntraced(function* () {
+    return yield* check()
+  })
+  const open = Effect.fnUntraced(function* (url: string) {
+    const [command, args] = browserCommand(url)
+    yield* appProcess.run(ChildProcess.make(command, args)).pipe(
+      Effect.asVoid,
+      Effect.catch(() => Effect.void),
+    )
   })
 
-  return Service.of({ run, check, apply, method, managed, latest, upgrade, removal })
+  return Service.of({ run, check, apply, method, managed, latest, upgrade, removal, open })
 })
 
 export const layer = Layer.effect(Service, make)

@@ -15,6 +15,7 @@ await Effect.runPromise(
       run: () => Effect.die("Manual upgrades must not check for automatic updates"),
       check: () => Effect.die("Manual upgrades must not check for TUI updates"),
       apply: () => Effect.die("Manual upgrades must not apply TUI updates"),
+      open: () => Effect.die("Manual upgrades must not open release pages"),
       removal: () => undefined,
       managed: () => Effect.succeed(undefined),
       method: () =>

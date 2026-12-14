@@ -63,7 +63,8 @@
 }
 
 .bug-field input,
-.bug-field textarea {
+.bug-field textarea,
+.bug-field select {
   width: 100%;
   padding: var(--space-2);
   border: 1px solid var(--color-border);
@@ -79,7 +80,8 @@
 }
 
 .bug-field input:focus-visible,
-.bug-field textarea:focus-visible {
+.bug-field textarea:focus-visible,
+.bug-field select:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 1px;
 }
@@ -208,6 +210,20 @@
 
 .bug-token .bug-field {
   flex: 1 1 260px;
+}
+
+.bug-tools {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  margin-top: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+}
+
+.bug-tools .bug-field {
+  flex: 1 1 220px;
 }
 
 .bug-list {

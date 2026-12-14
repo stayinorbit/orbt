@@ -1,5 +1,6 @@
 import type { APIEvent } from "@solidjs/start/server"
 import { bugInput, bugUpdate } from "~/bugs/schema"
+import { notifyNewBug } from "~/bugs/notify"
 import { bugsAdminToken, createBug, listBugs, removeBug, setBugStatus } from "~/bugs/store"
 
 const noStore = { "Cache-Control": "no-store" }
@@ -29,6 +30,8 @@ export async function POST(event: APIEvent) {
     (cause: unknown) => ({ ok: false as const, cause }),
   )
   if (!created.ok) return failed(created.cause)
+
+  await notifyNewBug(created.result.bug)
 
   return Response.json({ ok: true, id: created.result.bug.id }, { status: 201, headers: noStore })
 }

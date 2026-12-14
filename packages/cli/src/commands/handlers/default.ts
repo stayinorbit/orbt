@@ -138,6 +138,7 @@ export default Runtime.handler(Commands, (input) =>
           )
         },
         apply: (version) => runPromise(checking.withPermits(1)(updater.apply(version))),
+        open: (url) => runPromise(updater.open(url)),
       },
       packages: {
         prepare: (spec, install = true) => runPromise(install ? npm.add(spec) : npm.resolve(spec)),

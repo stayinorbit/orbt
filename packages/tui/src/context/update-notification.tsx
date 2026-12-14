@@ -9,7 +9,7 @@ import { useEpilogue } from "./epilogue"
 import { useDialog } from "../ui/dialog"
 import { DialogUpdate } from "../component/dialog-update"
 
-type ClientNotice = { readonly type: "available" | "installed"; readonly version: string }
+type ClientNotice = { readonly type: "available" | "installed"; readonly version: string; readonly url?: string }
 type Notice = ClientNotice & ({ readonly source: "client" } | { readonly source: "server"; readonly remote: boolean })
 export type UpdateState =
   | ClientNotice
@@ -24,6 +24,7 @@ export type UpdateSource = {
     onInstall: (version: string) => void,
   ) => Promise<ClientNotice | { readonly type: "unavailable"; readonly message: string } | undefined>
   readonly apply: (version: string) => Promise<void>
+  readonly open?: (url: string) => Promise<void>
 }
 
 export const { use: useUpdateNotification, provider: UpdateNotificationProvider } = createSimpleContext({
@@ -107,6 +108,14 @@ export const { use: useUpdateNotification, provider: UpdateNotificationProvider 
       const current = notification()
       const known = current && (current.source === "client" || !current.remote) ? current : undefined
       if (origin === "notification" && !known) return
+      const releaseUrl = known?.url
+      const openRelease =
+        releaseUrl && props.updater?.open
+          ? () => {
+              void props.updater?.open?.(releaseUrl)
+              dismiss()
+            }
+          : undefined
       const active = state()
       // The notification can predate an installation through /update.
       if (known && active?.type !== "installing" && !(active?.type === "installed" && active.version === known.version))
@@ -119,6 +128,7 @@ export const { use: useUpdateNotification, provider: UpdateNotificationProvider 
           skip={dismiss}
           install={install}
           restart={restart}
+          openRelease={openRelease}
         />
       ))
     }

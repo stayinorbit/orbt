@@ -24,9 +24,13 @@ export function mount(root: HTMLElement) {
   const status = root.querySelector<HTMLElement>("[data-admin-status]")
   const list = root.querySelector<HTMLElement>("[data-admin-list]")
   const template = root.querySelector<HTMLTemplateElement>("[data-admin-entry]")
+  const search = root.querySelector<HTMLInputElement>("[data-search]")
+  const filter = root.querySelector<HTMLSelectElement>("[data-status]")
+  const exportButton = root.querySelector<HTMLButtonElement>("[data-export]")
   if (!(form instanceof HTMLFormElement) || !input || !status || !list || !template) return
 
   let token = sessionStorage.getItem(TOKEN_KEY) ?? ""
+  let reports: Report[] = []
   input.value = token
 
   const say = (message: string, kind?: "error") => {
@@ -42,6 +46,21 @@ export function mount(root: HTMLElement) {
         ...(init?.body ? { "content-type": "application/json" } : {}),
       },
     })
+
+  const visible = () => {
+    const text = search?.value.trim().toLowerCase() ?? ""
+    const status = filter?.value ?? "all"
+    return reports.filter((report) => {
+      if (status !== "all" && report.status !== status) return false
+      if (!text) return true
+      return [report.title, report.details, report.version, report.os, report.source, report.email]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase()
+        .includes(text)
+    })
+  }
+  const renderVisible = () => render(list, template, visible())
 
   const load = async () => {
     if (!token) {
@@ -60,8 +79,8 @@ export function mount(root: HTMLElement) {
       return
     }
 
-    const reports = reportsIn(body)
-    render(list, template, reports)
+    reports = reportsIn(body)
+    renderVisible()
     const source = sourceIn(body)
     say(
       `${reports.length} ${reports.length === 1 ? "report" : "reports"} from ${source === "mongodb" ? "MongoDB" : "the local file"}.`,
@@ -96,6 +115,26 @@ export function mount(root: HTMLElement) {
         response.ok ? load() : say("The report was not deleted.", "error"),
       )
     }
+  })
+
+  search?.addEventListener("input", renderVisible)
+  filter?.addEventListener("change", renderVisible)
+
+  exportButton?.addEventListener("click", () => {
+    const rows = visible()
+    if (!rows.length) {
+      say("No reports match the current filters.")
+      return
+    }
+
+    const file = new Blob([csv(rows)], { type: "text/csv;charset=utf-8" })
+    const url = URL.createObjectURL(file)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = `orbt-bugs-${new Date().toISOString().slice(0, 10)}.csv`
+    link.click()
+    URL.revokeObjectURL(url)
+    say(`Exported ${rows.length} ${rows.length === 1 ? "report" : "reports"}.`)
   })
 
   if (token) void load()
@@ -137,6 +176,18 @@ function card(template: HTMLTemplateElement, report: Report) {
   set(node, "[data-toggle]", report.status === "open" ? "Close" : "Reopen")
 
   return node
+}
+
+function csv(reports: Report[]) {
+  const columns = ["id", "title", "details", "email", "version", "os", "source", "url", "status", "createdAt"] as const
+  return [columns.join(","), ...reports.map((report) => columns.map((column) => cell(report[column])).join(","))].join(
+    "\n",
+  )
+}
+
+function cell(value: string | undefined) {
+  if (!value) return ""
+  return /[",\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value
 }
 
 function note(message: string) {

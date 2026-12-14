@@ -12,6 +12,7 @@ export function DialogUpdate(props: {
   skip: () => void
   install: () => Promise<void>
   restart: () => void
+  openRelease?: () => void
 }) {
   const dialog = useDialog()
   const theme = useTheme().surface("dialog")
@@ -45,7 +46,9 @@ export function DialogUpdate(props: {
     if (type === "installing") return []
     const confirm =
       type === "available"
-        ? { label: "Update", run: props.install }
+        ? props.openRelease
+          ? { label: "Open release", run: props.openRelease }
+          : { label: "Update", run: props.install }
         : type === "installed"
           ? { label: "Restart", run: props.restart }
           : undefined
@@ -109,8 +112,10 @@ export function DialogUpdate(props: {
               <Spinner shimmer={theme.text.base}>Checking for updates…</Spinner>
             </Match>
             <Match when={current.type === "available"}>
-              <text fg={theme.text.muted}>
-                An update is available. After installing, you'll be prompted to restart Orbt.
+              <text fg={theme.text.muted} wrapMode="word">
+                {props.openRelease
+                  ? "A new version is available on GitHub. Open the release to see what's new and download it."
+                  : "An update is available. After installing, you'll be prompted to restart Orbt."}
               </text>
             </Match>
             <Match when={current.type === "installing"}>

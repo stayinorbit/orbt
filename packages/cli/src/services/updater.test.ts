@@ -1,8 +1,17 @@
 import { describe, expect, test } from "bun:test"
 import { action } from "./updater-action"
-import { decodePolicy } from "./updater"
+import { decodePolicy, releaseInfo } from "./updater"
 
 describe("updater", () => {
+  test("reads the GitHub release a notification opens", () => {
+    expect(releaseInfo({ tag_name: "S1.0.0", html_url: "https://example.test/release" })).toEqual({
+      version: "S1.0.0",
+      url: "https://example.test/release",
+    })
+    expect(releaseInfo({ tag_name: "S1.0.0" })).toBeUndefined()
+    expect(releaseInfo(undefined)).toBeUndefined()
+  })
+
   test("reads update policy from JSONC", () => {
     expect(decodePolicy('{ // preference\n "update": "notify",\n}')).toBe("notify")
     expect(decodePolicy('{ "update": "disable" }')).toBe("disable")

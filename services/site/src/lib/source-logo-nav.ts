@@ -10,10 +10,7 @@ const descriptions: Record<string, string> = {
 }
 
 // Rows the sidebar's secondary nav doesn't have, after it.
-const extra = [
-  { label: "Humans", href: "/humans.txt", description: "the team and contributors" },
-  { label: "Anomaly", href: "https://anoma.ly", description: "the company behind Orbt" },
-]
+const extra = [{ label: "Humans", href: "/humans.txt", description: "the team and contributors" }]
 
 const secondaryDescriptions: Record<string, string> = {
   "/legal": "privacy policy and terms",
@@ -54,12 +51,11 @@ export function forHumansRows() {
       description: ("description" in row ? row.description : undefined) ?? descriptions[row.href] ?? "",
     }))
   const path = Math.max(...rows.map((row) => row.href.length)) + 2
-  return [
-    ...rows.map((row) =>
-      `  ├── ${row.label.padEnd(15)}${row.description ? row.href.padEnd(path) + row.description : row.href}`.trimEnd(),
-    ),
-    "  │",
-    "  ├── Source         https://github.com/anomalyco/opencode",
-    "  └── Contribute     https://github.com/anomalyco/opencode/blob/dev/CONTRIBUTING.md",
-  ].join("\n")
+  return rows
+    .map((row, index) => {
+      const branch = index === rows.length - 1 ? "  └── " : "  ├── "
+      return `${branch}${row.label.padEnd(15)}${row.description ? row.href.padEnd(path) + row.description : row.href}`
+    })
+    .map((row) => row.trimEnd())
+    .join("\n")
 }

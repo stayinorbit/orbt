@@ -600,6 +600,11 @@ export const dict = {
   "toast.bugReport.description": "Report it on the Orbt site. Your version and operating system come along, so we can reproduce it.",
   "toast.bugReport.action": "Report a bug",
   "toast.bugReport.dismiss": "Not now",
+  "toast.roadmap.title": "What we are building next",
+  "toast.roadmap.description":
+    "Orbt is early. The Marketplace, in-app updates, the News panel and Research Papers are in progress, and the site lists what each one will do.",
+  "toast.roadmap.action": "See what's next",
+  "toast.roadmap.dismiss": "Not now",
 
   "error.page.title": "Something went wrong",
   "error.page.title.status": "Server request failed",

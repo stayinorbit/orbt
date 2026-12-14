@@ -6,6 +6,9 @@ export const SITE_URL = siteUrl
 /** The bug report form on the Orbt site. */
 export const BUG_REPORT_URL = `${SITE_URL}/bugs`
 
+/** The site's "what we are building next" section, where the app sends people for the roadmap. */
+export const ROADMAP_URL = `${SITE_URL}/#whats-next`
+
 /** The Help menu and the project list open the bug form. */
 export const FEEDBACK_URL = BUG_REPORT_URL
 

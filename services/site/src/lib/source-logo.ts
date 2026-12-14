@@ -40,7 +40,6 @@ export const sourceLogo = `<!--
               ░░
 
   The open source coding agent
-  A product of Anomaly
   ${buildStamp}
 
   FOR HUMANS
@@ -63,10 +62,10 @@ ${installRows}
   └── Try            opencode.try() for Orbt Lite, nothing to install
 
   BUGS
-  ├── Report         github.com/anomalyco/opencode/issues/new
+  ├── Report         /bugs on this site
   ├── Include        what you saw, the steps, your OS and terminal
-  ├── Version        opencode -v
-  ├── Logs           opencode debug paths log
+  ├── Version        orbt -v
+  ├── Logs           orbt debug paths log
   └── Security       /.well-known/security.txt for vulnerabilities
 
 -->`

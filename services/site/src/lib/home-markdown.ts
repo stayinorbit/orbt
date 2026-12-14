@@ -51,7 +51,6 @@ export function homeMarkdown(context: MarkdownContext) {
     "---",
     [
       ...links.nav.filter((item) => navDefaults.some((entry) => entry.id === item.id && entry.visible)),
-      links.github,
       ...links.secondary,
       links.status,
     ]

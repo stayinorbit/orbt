@@ -2,7 +2,7 @@ import { Icon, type IconProps } from "@opencode/ui/icon"
 import { Toast, showToast, type ToastOptions } from "@opencode/ui/toast"
 import { createEffect, type JSX } from "solid-js"
 import { Predicate, Schema } from "effect"
-import { bugReportUrl } from "@/feedback"
+import { ROADMAP_URL, bugReportUrl } from "@/feedback"
 import { useLanguage } from "@/runtime/i18n/language"
 import { usePlatform } from "@/runtime/platform/platform"
 import { Persist, acknowledgeLocalStorageNotice, localStorageNoticePending, persisted } from "@/runtime/persistence/storage"
@@ -13,10 +13,15 @@ type AppToastOptions = Omit<ToastOptions, "icon"> & {
 
 const BugReportNotice = Schema.Struct({ dismissedVersion: Schema.String })
 
+const RoadmapNotice = Schema.Struct({ dismissedVersion: Schema.String })
+
 export function ToastRegion() {
   const language = useLanguage()
   const platform = usePlatform()
   const [bugReportNotice, setBugReportNotice] = persisted(Persist.global("bug-report-notice"), BugReportNotice, {
+    dismissedVersion: "",
+  })
+  const [roadmapNotice, setRoadmapNotice] = persisted(Persist.global("roadmap-notice"), RoadmapNotice, {
     dismissedVersion: "",
   })
 
@@ -47,6 +52,23 @@ export function ToastRegion() {
           onClick: () => platform.openExternal(bugReportUrl({ version, os: platform.os, source: "startup" })),
         },
         { label: language.t("toast.bugReport.dismiss"), onClick: "dismiss" },
+      ],
+    })
+  })
+
+  // Once per version: what is still being built, so the app says where it is going instead of looking finished.
+  createEffect(() => {
+    const version = platform.version
+    if (!version || roadmapNotice.dismissedVersion === version) return
+    setRoadmapNotice((notice) => ({ ...notice, dismissedVersion: version }))
+    showAppToast({
+      icon: "info",
+      title: language.t("toast.roadmap.title"),
+      description: language.t("toast.roadmap.description"),
+      persistent: true,
+      actions: [
+        { label: language.t("toast.roadmap.action"), onClick: () => platform.openExternal(ROADMAP_URL) },
+        { label: language.t("toast.roadmap.dismiss"), onClick: "dismiss" },
       ],
     })
   })

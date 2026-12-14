@@ -1,7 +1,6 @@
 import { Title, Meta } from "@solidjs/meta"
 import { Show } from "solid-js"
 import { useI18n } from "~/context/i18n"
-import { config } from "~/config"
 import { availableDesktopBuilds, getDownloadHref, requestOS } from "~/lib/download"
 import "./simple-home.css"
 
@@ -85,15 +84,15 @@ export default function Home() {
           <a href="/plugins">
             <span aria-hidden="true">→</span> Plugins marketplace
           </a>
-          <a href={config.github.repoUrl} target="_blank" rel="noreferrer">
-            <span aria-hidden="true">→</span> Source code on GitHub
+          <a href="/bugs">
+            <span aria-hidden="true">→</span> Report a bug
           </a>
           <a href="/legal">
             <span aria-hidden="true">→</span> Legal
           </a>
         </nav>
 
-        <section class="sh-next" aria-labelledby="sh-next-title">
+        <section class="sh-next" id="whats-next" aria-labelledby="sh-next-title">
           <h2 class="sh-next-title" id="sh-next-title">
             What we are building next
           </h2>

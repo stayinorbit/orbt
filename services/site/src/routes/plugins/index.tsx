@@ -25,6 +25,15 @@ export default function Plugins() {
         </p>
       </header>
 
+      <aside class="plug-notice" aria-label="Marketplace status">
+        <p class="plug-notice-title">Marketplace in development</p>
+        <p>
+          Browsing, installing and updating plugins from inside the app is being built now. When it ships, every plugin
+          will be listed here with its version, platform and the permissions it asks for, and installing one will be a
+          single click in Orbt. Nothing is installable yet, so this list is empty on purpose.
+        </p>
+      </aside>
+
       <div class="plug-list" data-plugin-registry aria-live="polite">
         <p class="plug-note">Loading plugins</p>
       </div>

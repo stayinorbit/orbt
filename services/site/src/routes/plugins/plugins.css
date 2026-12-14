@@ -46,6 +46,28 @@
   font-size: var(--font-size-sm);
 }
 
+.plug-notice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-surface);
+}
+
+.plug-notice p {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  line-height: 1.55;
+}
+
+.plug-notice-title {
+  color: var(--color-text) !important;
+  font-weight: 500;
+}
+
 .plug-status[data-kind="error"] {
   color: var(--color-danger);
 }

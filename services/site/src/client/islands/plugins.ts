@@ -11,7 +11,6 @@ type Plugin = {
   version: string
   publisher: string
   categories: string[]
-  repository?: string
   icon?: string
   featured?: boolean
 }
@@ -55,7 +54,6 @@ function read(body: unknown): Plugin[] {
         categories: Array.isArray(entry.categories)
           ? entry.categories.filter((category): category is string => typeof category === "string")
           : [],
-        repository: typeof entry.repository === "string" ? entry.repository : undefined,
         icon: typeof entry.icon === "string" ? entry.icon : undefined,
         featured: entry.featured === true,
       },
@@ -136,16 +134,6 @@ function card(plugin: Plugin) {
       tags.append(tag)
     }
     body.append(tags)
-  }
-
-  if (plugin.repository && isHttp(plugin.repository)) {
-    const link = document.createElement("a")
-    link.className = "plug-link"
-    link.href = plugin.repository
-    link.target = "_blank"
-    link.rel = "noreferrer"
-    link.textContent = "Source"
-    body.append(link)
   }
 
   node.append(mark, body)

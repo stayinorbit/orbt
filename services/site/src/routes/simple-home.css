@@ -166,3 +166,52 @@
 .sh-note a {
   color: var(--sh-text-muted);
 }
+
+.sh-next {
+  margin-top: 46px;
+  padding-top: 26px;
+  border-top: 1px solid var(--sh-border-muted);
+}
+
+.sh-next-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sh-text);
+}
+
+.sh-next-lead {
+  margin: 10px 0 0;
+  max-width: 62ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--sh-text-muted);
+}
+
+.sh-next-list {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sh-next-list li {
+  max-width: 66ch;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--sh-text-muted);
+}
+
+.sh-next-name {
+  color: var(--sh-text);
+}
+
+.sh-next-note {
+  margin: 18px 0 0;
+  max-width: 62ch;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sh-text-faint);
+}

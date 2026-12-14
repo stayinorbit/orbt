@@ -93,6 +93,38 @@ export default function Home() {
           </a>
         </nav>
 
+        <section class="sh-next" aria-labelledby="sh-next-title">
+          <h2 class="sh-next-title" id="sh-next-title">
+            What we are building next
+          </h2>
+          <p class="sh-next-lead">
+            Orbt is early, and a lot of it is still being made. These are the ideas in progress right now, roughly in
+            the order they should arrive:
+          </p>
+          <ul class="sh-next-list">
+            <li>
+              <span class="sh-next-name">Marketplace</span> Browse, install, update and remove plugins from inside the
+              app, with the permissions each one asks for shown before you install it.
+            </li>
+            <li>
+              <span class="sh-next-name">Updates in the app</span> Today Orbt tells you when a new version exists and
+              opens the release page. Downloading and installing it without leaving the app comes next.
+            </li>
+            <li>
+              <span class="sh-next-name">News panel</span> A live feed of what changed in the models, tools and
+              packages you actually use, so you find out before it breaks something.
+            </li>
+            <li>
+              <span class="sh-next-name">Research papers</span> Read, annotate and discuss papers next to the code they
+              are about, instead of in another tab.
+            </li>
+          </ul>
+          <p class="sh-next-note">
+            Nothing on this list is a promise or a date. Ideas move, merge and get dropped as the app is built. If one
+            of them matters to you, report it from the app so it stays visible.
+          </p>
+        </section>
+
         <p class="sh-note">
           {platforms ? `Available for ${platforms}.` : "No installers are published yet."}{" "}
           <a href="/legal/privacy-policy">Privacy Policy</a> ·{" "}

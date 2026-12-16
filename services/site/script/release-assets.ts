@@ -5,7 +5,7 @@
 import path from "node:path"
 
 const root = path.resolve(import.meta.dir, "..")
-const tag = process.env.ORBT_RELEASE_TAG ?? "S1.0.0"
+const tag = process.env.ORBT_RELEASE_TAG ?? "S1.1.1"
 const api = `https://api.github.com/repos/stayinorbit/orbt-release/releases/tags/${encodeURIComponent(tag)}`
 const headers = {
   Accept: "application/vnd.github+json",

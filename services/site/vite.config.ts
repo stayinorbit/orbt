@@ -49,9 +49,9 @@ export default defineConfig({
     nitro({
       compatibilityDate: "2024-09-19",
       // A standard Node server (`.output/server/index.mjs`, run by `bun start` or `node`). Deploy it
-      // anywhere that runs Node: a VPS, Docker, Fly/Render/Railway, a plain `bun` process. Nitro also
-      // has presets for specific hosts (`bun`, `netlify`, `vercel`): change `preset` for those.
-      preset: "node-server",
+      // anywhere that runs Node: a VPS, Docker, Fly/Render/Railway, a plain `bun` process. On Vercel
+      // the build uses Nitro's `vercel` preset instead (`.vercel/output`), or set NITRO_PRESET.
+      preset: process.env.NITRO_PRESET ?? (process.env.VERCEL ? "vercel" : "node-server"),
       // Development only: Orbt Hub (packages/hub) sits under the site's own origin, so its session
       // cookie and form posts stay same-origin. The Hub serves its own /hub prefix; start it with
       // `bun run dev:hub:site`, which sets ORBT_HUB_BASE=hub.

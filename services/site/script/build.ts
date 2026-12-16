@@ -31,14 +31,22 @@ await Bun.$`bun ./script/release-assets.ts`.cwd(root).env(env)
 await Bun.$`bun ./script/og.ts`.cwd(root).env(env)
 await Bun.$`bun ./textjs/script/build.ts`.cwd(root).env(env)
 await Bun.$`vite build`.cwd(root).env(env)
-await Bun.$`bun ./script/check-server-bundle.ts`.cwd(root).env(env)
-await Bun.$`bun ./script/check-client-bundle.ts`.cwd(root).env(env)
-await Bun.$`bun ./script/check-css-output.ts`.cwd(root).env(env)
+// Nitro writes a Node server to `.output` by default, or `.vercel/output` under the Vercel preset
+// (vite.config.ts). Both layouts are checked the same way; Vercel's function entry has no plain
+// Node start script to run, so the startup check only runs for the Node server.
+const preset = process.env.NITRO_PRESET ?? (process.env.VERCEL ? "vercel" : "node-server")
+const vercel = preset === "vercel"
+const outputDir = path.join(root, vercel ? ".vercel/output" : ".output")
+const publicDir = path.join(outputDir, vercel ? "static" : "public")
+const serverDir = path.join(outputDir, vercel ? "functions/__server.func" : "server")
+await Bun.$`bun ./script/check-server-bundle.ts ${serverDir}`.cwd(root).env(env)
+await Bun.$`bun ./script/check-client-bundle.ts ${publicDir}`.cwd(root).env(env)
+await Bun.$`bun ./script/check-css-output.ts ${publicDir}`.cwd(root).env(env)
 
 // Heavy media is never a site asset; it is served from the files bucket (src/lib/media.ts). The copy
 // is what an upload to that bucket ships.
 const assets = path.join(root, "dist", "assets")
-const output = path.join(root, ".output", "public")
+const output = publicDir
 await rm(assets, { recursive: true, force: true })
 await cp(output, assets, {
   recursive: true,
@@ -62,8 +70,8 @@ if (headers.length) await appendFile(path.join(output, "_headers"), `\n/*\n${hea
 // Open pages from earlier builds keep loading their code after this deploy (script/retain-assets.ts).
 await retainAssets(output, origin)
 // The bundle checks read the files; this starts the built server and loads pages.
-await Bun.$`bun ./script/check-server-start.ts`.cwd(root).env(env)
-console.log(`site: built .output for ${origin} (${mode}), ${shipped.length} assets`)
+if (!vercel) await Bun.$`bun ./script/check-server-start.ts`.cwd(root).env(env)
+console.log(`site: built ${vercel ? ".vercel/output" : ".output"} for ${origin} (${mode}), ${shipped.length} assets`)
 
 /** In CI the snapshot is what /changelog.json serves when GitHub fails, so it must have releases. */
 async function requireSnapshot() {

@@ -8,11 +8,12 @@
 // It also fails when a stylesheet outgrows its budget (gzipped): the shell's, which every page but the
 // not-found page links and holds up its first paint for, the not-found page's, which it links alone,
 // and each of the others, a group of pages' or one that loads on demand (script/stylesheet-groups.ts).
-// Run after `vite build`, optionally with the output directory: `bun script/check-css-output.ts .output`.
+// Run after `vite build`, optionally with the public output directory:
+// `bun script/check-css-output.ts .output/public`.
 import path from "node:path"
 import { Glob } from "bun"
 
-const root = path.resolve(process.argv[2] ?? path.join(import.meta.dir, "..", ".output"), "public")
+const root = path.resolve(process.argv[2] ?? path.join(import.meta.dir, "..", ".output", "public"))
 const budgets = { shell: 27.5 * 1024, notFound: 26 * 1024, other: 10.5 * 1024 }
 const lowered: string[] = []
 const over: string[] = []

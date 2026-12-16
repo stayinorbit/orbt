@@ -8,11 +8,12 @@
 //   importing the other, and workerd refused to load it ("Export 'ssr_exports' is not defined").
 //   vite.config.ts now builds the Worker as one file; this catches a cycle if splitting comes back.
 //
-// Run after `vite build`.
+// Run after `vite build`, optionally with the server output directory:
+// `bun script/check-server-bundle.ts .output/server`.
 import path from "node:path"
 import { Glob } from "bun"
 
-const root = path.resolve(import.meta.dir, "..", ".output", "server")
+const root = path.resolve(process.argv[2] ?? path.join(import.meta.dir, "..", ".output", "server"))
 // Declarations only three.js's own code contains (the client manifest still names its asset files,
 // so file names are not evidence).
 const markers = ["class WebGLRenderer", "class PMREMGenerator", "class BufferGeometry", "class Object3D"]

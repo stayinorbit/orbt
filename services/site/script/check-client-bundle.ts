@@ -7,11 +7,12 @@
 // browser build drops along with everything only those bodies read.
 // Last, it fails when the app's own scripts ship, or the one script every page loads passes its budget
 // below. Code a page needs only later belongs behind a dynamic import.
-// Run after `vite build`, optionally with the output directory: `bun script/check-client-bundle.ts .output`.
+// Run after `vite build`, optionally with the public output directory:
+// `bun script/check-client-bundle.ts .output/public`.
 import path from "node:path"
 import { Glob } from "bun"
 
-const root = path.resolve(process.argv[2] ?? path.join(import.meta.dir, "..", ".output"), "public")
+const root = path.resolve(process.argv[2] ?? path.join(import.meta.dir, "..", ".output", "public"))
 // Strings only the tools' own code contains, as they survive minification.
 const scriptMarkers = [
   "opencode-site-design-mode", // design-mode.tsx: whether Design mode is on

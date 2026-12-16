@@ -858,13 +858,6 @@ export function LegalHub(props: {
           <li>
             <a href={language.route("/brand")}>Brand and trademark guidelines</a>
           </li>
-          <li>
-            <a href="https://github.com/anomalyco/opencode/blob/dev/LICENSE" target="_blank" rel="noopener">
-              Open source license (MIT)
-              <ExternalArrow />
-              <NewTab />
-            </a>
-          </li>
         </ul>
       </div>
     </Site>

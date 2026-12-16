@@ -35,9 +35,9 @@ export type LegalPrintStyle = (typeof legalPrintStyles)[number]
 
 const wordmark = "/brand/files/opencode-wordmark-light.svg"
 const logo = "/brand/files/opencode-logo-light.svg"
-const entity = "Anomaly Innovations, Inc."
+const entity = "Orbt"
 const address = ["2443 Fillmore St #380-6343", "San Francisco, CA 94115", "United States"]
-const contact = "help@anoma.ly"
+const contact = "orbt.dev"
 
 /** The numbered references for the links in the document text, by href. */
 export const LegalReferences = createContext<Map<string, number>>()
@@ -84,7 +84,7 @@ function facts(document: LegalDocumentContent, sections: { title: string }[]) {
     changed: latest ? legalDate(latest.date) : "Not published",
     reference: `OC-LEG-${code}-${month}`,
     url: `${config.baseUrl}${document.path}`,
-    host: `opencode.ai${document.path}`,
+    host: `orbt.dev${document.path}`,
     sections: sections.map((section, index) => ({ number: index + 1, title: section.title })),
     description: document.description,
   }
@@ -431,7 +431,7 @@ function Modular(props: { info: Facts }) {
         <p>
           Orbt
           <br />
-          opencode.ai
+          orbt.dev
         </p>
         <p>
           {entity}
@@ -444,7 +444,7 @@ function Modular(props: { info: Facts }) {
           Legal
         </p>
       </header>
-      <ModuleWord word="opencode" />
+      <ModuleWord word="orbt" />
       <div data-slot="cover-title">{props.info.title}</div>
       <div data-slot="grid">
         <dl data-slot="meta">
@@ -678,7 +678,7 @@ function pageRules(style: LegalPrintStyle, info: Facts) {
     modular: {
       margin: "22mm 18mm 24mm",
       boxes: `
-        @top-left { content: ${text(`OPENCODE / ${info.title.toUpperCase()}`)}; ${mono} letter-spacing: 0.06em; }
+        @top-left { content: ${text(`ORBT / ${info.title.toUpperCase()}`)}; ${mono} letter-spacing: 0.06em; }
         @top-right { content: ${text(info.reference)}; ${mono} }
         @bottom-left { content: ${text(info.host)}; ${mono} }
         @bottom-right { content: ${page}; ${mono} }`,

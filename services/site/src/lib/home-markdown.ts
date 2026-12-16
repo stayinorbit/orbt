@@ -52,10 +52,9 @@ export function homeMarkdown(context: MarkdownContext) {
     [
       ...links.nav.filter((item) => navDefaults.some((entry) => entry.id === item.id && entry.visible)),
       ...links.secondary,
-      links.status,
     ]
       .map((item) => `- ${link(item.label, item.href)}`)
       .join("\n"),
-    `© ${new Date().getFullYear()} ${link("Anomaly", "https://anoma.ly")}`,
+    `© ${new Date().getFullYear()} Orbt`,
   )
 }

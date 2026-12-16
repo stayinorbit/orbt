@@ -63,7 +63,6 @@ export async function llmsText(locale: Locale) {
       `- ${link("Full site", context.route("/llms-full.txt"))}: every page above in one Markdown file`,
       `- ${link("humans.txt", context.route("/humans.txt"))}: the team and contributors behind Orbt, as plain text`,
       `- ${link("X", config.social.twitter)}: announcements`,
-      `- ${link("Status", "https://status.opencode.ai")}: service status`,
     ].join("\n"),
   )
 }

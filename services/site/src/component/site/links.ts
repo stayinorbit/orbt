@@ -29,7 +29,6 @@ export function siteLinks(t: Translate, route: (path: string) => string) {
       { label: t("legal.privacy"), href: route("/legal/privacy-policy") },
       { label: t("legal.terms"), href: route("/legal/terms-of-service") },
     ],
-    status: { label: t("site.footer.status"), href: "https://status.opencode.ai" },
     // Settings > Footer > columns.
     columns: [
       {

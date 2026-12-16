@@ -30,13 +30,10 @@ import wordmarkDark from "../../asset/brand/opencode-wordmark-dark.svg"
 import { LanguagePicker } from "~/component/language-picker"
 import { LanguageSheet } from "~/component/language-sheet"
 import { useI18n } from "~/context/i18n"
-import type { Key } from "~/i18n"
 import { useLanguage } from "~/context/language"
 import { LOCALES, strip } from "~/lib/language"
 import { brandAssets } from "~/lib/media"
 import { installConsoleStub } from "~/lib/console-stub"
-import { status, type ServiceStatus } from "~/lib/status"
-import { pageData } from "~/lib/page-data"
 import { staticRender } from "~/lib/static-render"
 import { staticPaths } from "~/static/routes"
 import { clientStrings } from "~/client/strings"
@@ -66,7 +63,7 @@ import { NavVersions } from "./nav-versions"
 import { closeAllMenus, closeMenusOnLinks, onCloseMenus, takeMenuNavigation } from "./menu-open"
 import { keepOnPixels, sectionNavScroll, watchNavAway } from "./site-frame"
 import { watchSurfaces } from "./surface"
-import { designCopy, designMode } from "./design-copy"
+import { designMode } from "./design-copy"
 import { bannerDismissScript, bannerThemeColorScript, bannerTopColor, bannerVisible } from "./site-banner-script"
 import { Tooltips } from "./tooltip"
 import { SiteSearch } from "./search"
@@ -75,7 +72,7 @@ import { adoptVoice, dropVoice } from "./voice/host"
 // The shared nav menus in the site's colours.
 import "./nav-menus.css"
 import { logoVariantSvgs } from "./logo-variants"
-import { AnomalyLogo, Logo, LogoIcon, Wordmark } from "./marks"
+import { Logo, LogoIcon, Wordmark } from "./marks"
 import {
   navGroups,
   toggles,
@@ -86,7 +83,6 @@ import {
   ditherGradientRule,
   setSiteSetting,
   siteSettings,
-  statusPreviews,
 } from "./settings"
 
 export { Chevron, ExternalArrow, NewTab, PlatformIcon } from "./icons"
@@ -158,22 +154,6 @@ const speculationRules = JSON.stringify({
   ],
 })
 
-// The tooltips match status.opencode.ai's headlines. The label is only "Normal" or "Status".
-const statusHeadline = {
-  operational: "site.status.operationalHeadline",
-  degraded: "site.status.degradedHeadline",
-  outage: "site.status.outageHeadline",
-  unknown: "site.status.unknownHeadline",
-} as const satisfies Record<ServiceStatus, Key>
-// Preview-only bar sequences, oldest first; the last bar is the current state.
-const statusSamples: Record<Exclude<(typeof statusPreviews)[number], "live">, ServiceStatus[]> = {
-  operational: ["operational", "operational", "operational", "operational", "operational", "operational"],
-  degraded: ["operational", "operational", "operational", "operational", "operational", "degraded"],
-  outage: ["operational", "operational", "operational", "operational", "degraded", "outage"],
-  mixed: ["operational", "operational", "operational", "degraded", "operational", "operational"],
-  unknown: ["unknown", "unknown", "unknown", "unknown", "unknown", "unknown"],
-}
-
 /**
  * Shared layout for the new marketing pages: fixed sidebar with the logo and primary nav, the
  * content column, the footer whose secondary nav scrolls up under the sidebar, and the
@@ -209,11 +189,6 @@ export function Site(props: {
    * for a reference page that must always show the locked set (/dev/docs).
    */
   docsVariants?: string
-  /**
-   * Stands in for the status API's answer (`undefined` as a failed fetch), for the gallery of status
-   * states (/dev/components#sidebar-status). Overrides Settings › Status preview.
-   */
-  status?: () => ServiceStatus[] | undefined
 }) {
   const i18n = useI18n()
   const language = useLanguage()
@@ -385,14 +360,6 @@ export function Site(props: {
   const navVariant = () => siteSettings.nav
   const logoVariant = () => siteSettings.logo
   const popoverTheme = () => siteSettings.popover
-  const statusPreview = () => (props.status ? "live" : siteSettings.status)
-  const liveStatus = props.status ?? pageData(() => status())
-  const statusBars = () => {
-    const preview = statusPreview()
-    if (preview !== "live") return statusSamples[preview]
-    // A failed or slow fetch has no answer, and a state this site doesn't know reads as unknown.
-    return (liveStatus() ?? statusSamples.unknown).map((bar) => (bar in statusHeadline ? bar : "unknown"))
-  }
 
   // Follows the locale, so a client-side language switch relabels the nav and footer.
   const links = createMemo(() => siteLinks(i18n.t, language.route))
@@ -450,7 +417,7 @@ export function Site(props: {
       <>
         <Show when={groupStart(index())}>
           <li data-slot="group" aria-hidden="true">
-            Anomaly
+            Orbt
           </li>
         </Show>
         <li data-nav-id={item.id} data-nav-hidden={hidden() ? "" : undefined}>
@@ -1119,61 +1086,8 @@ export function Site(props: {
   )
   const copyright = () => (
     <span data-slot="copyright">
-      <bdi dir="ltr">
-        ©{new Date().getFullYear()}{" "}
-        <a href="https://anoma.ly" aria-label="Anomaly">
-          <Show when={siteSettings.copyrightMark === "logo"} fallback="Anomaly">
-            <AnomalyLogo />
-          </Show>
-        </a>
-      </bdi>
+      <bdi dir="ltr">©{new Date().getFullYear()} Orbt</bdi>
     </span>
-  )
-  // "Normal" only while the current status is operational; anything else, including no answer yet,
-  // a failed fetch or a state this site doesn't know, is "Status". The bars keep the real history.
-  const statusAnchor = (bars: () => ServiceStatus[]) => {
-    const current = () => bars()[bars().length - 1]
-    return (
-      <a
-        href="https://status.opencode.ai"
-        target="_blank"
-        rel="noopener"
-        data-component="status"
-        data-design="statusBars"
-        data-state={current()}
-        title={i18n.t(statusHeadline[current()])}
-      >
-        <span data-slot="bars" aria-hidden="true">
-          <For each={bars()}>{(bar) => <span data-state={bar} />}</For>
-        </span>
-        <span data-slot="status-label">
-          <Show
-            when={current() === "operational"}
-            fallback={
-              <>
-                <span data-slot="sr-only">
-                  {i18n.t("site.status.prefix")}
-                  {i18n.t(statusHeadline[current()])}
-                </span>
-                <span aria-hidden="true">{i18n.t("site.footer.status")}</span>
-              </>
-            }
-          >
-            <span data-slot="sr-only">{i18n.t("site.status.prefix")}</span>
-            <span data-design-copy="footer.status.ok">
-              {designCopy("footer.status.ok", i18n.t("site.status.operational"))}
-            </span>
-          </Show>
-        </span>
-        <ExternalArrow />
-        <NewTab />
-      </a>
-    )
-  }
-  const statusLink = () => (
-    // Its own boundary, so a page change (and a card growing into a product page) does not wait
-    // for the status API. Until the answer arrives the same link holds the row, as "Status".
-    <Suspense fallback={statusAnchor(() => statusSamples.unknown)}>{statusAnchor(statusBars)}</Suspense>
   )
 
   return (
@@ -1472,7 +1386,6 @@ export function Site(props: {
                     <Bracket />
                     <LanguagePicker />
                   </li>
-                  <li>{statusLink()}</li>
                 </ul>
               </nav>
               {/* Left out entirely when the switch is off, so the copyright follows the nav at one gap. */}
@@ -1517,7 +1430,6 @@ export function Site(props: {
               <div data-slot="bar">
                 {copyright()}
                 <div data-slot="bar-controls">
-                  {statusLink()}
                   <LanguagePicker align="right" />
                   <Show when={siteSettings.themeSwitcher === "on"}>{themeControls()}</Show>
                 </div>

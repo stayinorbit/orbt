@@ -15,17 +15,16 @@ const extra = [{ label: "Humans", href: "/humans.txt", description: "the team an
 const secondaryDescriptions: Record<string, string> = {
   "/legal": "privacy policy and terms",
   "/bugs": "tell us what broke",
-  "https://status.opencode.ai": "live system status",
 }
 
 /**
- * The sidebar's secondary nav as it shows by default (Settings › Footer links "community"), then Status. The language picker isn't a page, so it has no row.
+ * The sidebar's secondary nav as it shows by default (Settings › Footer links "community"). The language picker isn't a page, so it has no row.
  */
 function defaultSecondary() {
   const links = siteLinks(translator("en"), (path) => path)
-  return [...links.secondary.map((item) => ({ label: item.label, href: item.href })), links.status].map(
-    (item) => ({ ...item, description: secondaryDescriptions[item.href] }),
-  )
+  return links.secondary
+    .map((item) => ({ label: item.label, href: item.href }))
+    .map((item) => ({ ...item, description: secondaryDescriptions[item.href] }))
 }
 
 /** The main nav as it shows by default (not a visitor's Design mode edits), in English. */

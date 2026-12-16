@@ -2,7 +2,7 @@ import { config } from "~/config"
 
 // Structured data (https://schema.org) for search engines, one JSON-LD script per type.
 
-const organizationId = "https://anoma.ly/#organization"
+const organizationId = "https://orbt.dev/#organization"
 
 /** One JSON-LD script. `<` is escaped so page copy can never close the script early. */
 export function JsonLd(props: { data: Record<string, unknown> }) {

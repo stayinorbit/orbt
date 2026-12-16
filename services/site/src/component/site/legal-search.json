@@ -7,7 +7,7 @@
       {
         "id": "privacy-policy-table-of-contents",
         "title": "Privacy Policy Table of Contents",
-        "body": " What this Privacy Policy CoversPersonal DataCategories of Personal Data We CollectOur Commercial or Business Purposes for Collecting Personal DataOther Permitted Purposes for Processing Personal DataCategories of Sources of Personal DataHow We Disclose Your Personal DataIntegrations with Third-Party ServicesTracking Tools and Opt-OutProduct Analytics on opencode.aiData SecurityPersonal Data of ChildrenCalifornia Resident Rights (\"CCPA\")Colorado Resident Rights (\"CPA\")Connecticut Resident Rights (\"CTDPA\")Delaware Resident Rights (\"DPDPA\")Iowa Resident Rights (\"ICDPA\")Montana Resident Rights (\"",
+        "body": " What this Privacy Policy CoversPersonal DataCategories of Personal Data We CollectOur Commercial or Business Purposes for Collecting Personal DataOther Permitted Purposes for Processing Personal DataCategories of Sources of Personal DataHow We Disclose Your Personal DataIntegrations with Third-Party ServicesTracking Tools and Opt-OutProduct Analytics on orbt.devData SecurityPersonal Data of ChildrenCalifornia Resident Rights (\"CCPA\")Colorado Resident Rights (\"CPA\")Connecticut Resident Rights (\"CTDPA\")Delaware Resident Rights (\"DPDPA\")Iowa Resident Rights (\"ICDPA\")Montana Resident Rights (\"MCD",
         "path": "/legal/privacy-policy",
         "document": "Privacy Policy"
       },
@@ -118,8 +118,8 @@
       },
       {
         "id": "product-analytics",
-        "title": "Product Analytics on opencode.ai",
-        "body": " When you visit opencode.ai, including the docs and the Console, we record the pages you view, how long each page is visible, how long you're active on it, how far you scroll and how quickly it loads. We also record the links and buttons you click, when you download an app or copy a command, when you search (but not what you search for), and the type of any sign-in error. We record each click under a fixed name we give that link or button, so text you or your team entered, such as workspace names or email addresses, isn't recorded even when it appears on the page. We record account and workspa",
+        "title": "Product Analytics on orbt.dev",
+        "body": " When you visit orbt.dev, including the docs and the Console, we record the pages you view, how long each page is visible, how long you're active on it, how far you scroll and how quickly it loads. We also record the links and buttons you click, when you download an app or copy a command, when you search (but not what you search for), and the type of any sign-in error. We record each click under a fixed name we give that link or button, so text you or your team entered, such as workspace names or email addresses, isn't recorded even when it appears on the page. We record account and workspace ",
         "path": "/legal/privacy-policy",
         "document": "Privacy Policy"
       },
@@ -889,14 +889,14 @@
       {
         "id": "will-these-terms-ever-change",
         "title": "Will these Terms ever change?",
-        "body": " We are constantly trying to improve our Services, so these Terms may need to change along with our Services. We reserve the right to change the Terms at any time, but if we do, we will place a notice on our site located at opencode.ai, send you an email, and/or notify you by some other means. If you don't agree with the new Terms, you are free to reject them; unfortunately, that means you will no longer be able to use the Services. If you use the Services in any way after a change to the Terms is effective, that means you agree to all of the changes. Except for changes by us as described here",
+        "body": " We are constantly trying to improve our Services, so these Terms may need to change along with our Services. We reserve the right to change the Terms at any time, but if we do, we will place a notice on our site located at orbt.dev, send you an email, and/or notify you by some other means. If you don't agree with the new Terms, you are free to reject them; unfortunately, that means you will no longer be able to use the Services. If you use the Services in any way after a change to the Terms is effective, that means you agree to all of the changes. Except for changes by us as described here, n",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
       {
         "id": "what-about-my-privacy",
         "title": "What about my privacy?",
-        "body": " Orbt takes the privacy of its users very seriously. For the current Orbt Privacy Policy, please click here https://opencode.ai/legal/privacy-policy.",
+        "body": " Orbt takes the privacy of its users very seriously. For the current Orbt Privacy Policy, please click here the Privacy Policy.",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
@@ -966,7 +966,7 @@
       {
         "id": "paid-services",
         "title": "Paid Services",
-        "body": " Certain of our Services, including Orbt Models, may be subject to payments now or in the future (the \"Paid Services\"). Please see our Paid Services page https://opencode.ai/console/models for a description of the current Paid Services. Please note that any payment terms presented to you in the process of using or signing up for a Paid Service are deemed part of these Terms.",
+        "body": " Certain of our Services, including Orbt Models, may be subject to payments now or in the future (the \"Paid Services\"). Please see our Paid Services page the Paid Services page for a description of the current Paid Services. Please note that any payment terms presented to you in the process of using or signing up for a Paid Service are deemed part of these Terms.",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
@@ -1001,7 +1001,7 @@
       {
         "id": "what-if-i-want-to-stop",
         "title": "What if I want to stop using the Services?",
-        "body": " You're free to do that at any time; please refer to our Privacy Policy https://opencode.ai/legal/privacy-policy, as well as the licenses above, to understand how we treat information you provide to us after you have stopped using our Services. Orbt is also free to terminate (or suspend access to) your use of the Services for any reason in our discretion, including your breach of these Terms. Orbt has the sole right to decide whether you are in violation of any of the restrictions set forth in these Terms. Provisions that, by their nature, should survive termination of these Terms shall surviv",
+        "body": " You're free to do that at any time; please refer to our Privacy Policy the Privacy Policy, as well as the licenses above, to understand how we treat information you provide to us after you have stopped using our Services. Orbt is also free to terminate (or suspend access to) your use of the Services for any reason in our discretion, including your breach of these Terms. Orbt has the sole right to decide whether you are in violation of any of the restrictions set forth in these Terms. Provisions that, by their nature, should survive termination of these Terms shall survive termination. By way ",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },
@@ -1022,7 +1022,7 @@
       {
         "id": "limitation-of-liability",
         "title": "Limitation of Liability",
-        "body": " TO THE FULLEST EXTENT ALLOWED BY APPLICABLE LAW, UNDER NO CIRCUMSTANCES AND UNDER NO LEGAL THEORY (INCLUDING, WITHOUT LIMITATION, TORT, CONTRACT, STRICT LIABILITY, OR OTHERWISE) SHALL ANY OF THE OPENCODE PARTIES BE LIABLE TO YOU OR TO ANY OTHER PERSON FOR (A) ANY INDIRECT, SPECIAL, INCIDENTAL, PUNITIVE OR CONSEQUENTIAL DAMAGES OF ANY KIND, INCLUDING DAMAGES FOR LOST PROFITS, BUSINESS INTERRUPTION, LOSS OF DATA, LOSS OF GOODWILL, WORK STOPPAGE, ACCURACY OF RESULTS, OR COMPUTER FAILURE OR MALFUNCTION, (B) ANY SUBSTITUTE GOODS, SERVICES OR TECHNOLOGY, (C) ANY AMOUNT, IN THE AGGREGATE, IN EXCESS ",
+        "body": " TO THE FULLEST EXTENT ALLOWED BY APPLICABLE LAW, UNDER NO CIRCUMSTANCES AND UNDER NO LEGAL THEORY (INCLUDING, WITHOUT LIMITATION, TORT, CONTRACT, STRICT LIABILITY, OR OTHERWISE) SHALL ANY OF THE ORBT PARTIES BE LIABLE TO YOU OR TO ANY OTHER PERSON FOR (A) ANY INDIRECT, SPECIAL, INCIDENTAL, PUNITIVE OR CONSEQUENTIAL DAMAGES OF ANY KIND, INCLUDING DAMAGES FOR LOST PROFITS, BUSINESS INTERRUPTION, LOSS OF DATA, LOSS OF GOODWILL, WORK STOPPAGE, ACCURACY OF RESULTS, OR COMPUTER FAILURE OR MALFUNCTION, (B) ANY SUBSTITUTE GOODS, SERVICES OR TECHNOLOGY, (C) ANY AMOUNT, IN THE AGGREGATE, IN EXCESS OF T",
         "path": "/legal/terms-of-service",
         "document": "Terms of Use"
       },

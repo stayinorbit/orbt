@@ -18,9 +18,9 @@ export const termsOfService: LegalDocumentContent = {
       "p",
       {},
       'These Terms of Use (the "Terms") are a binding contract between you and ',
-      ["strong", {}, "ANOMALY INNOVATIONS, INC."],
+      ["strong", {}, "ORBT"],
       ' ("Orbt," "we" and "us"). Your use of the Services in any way means that you agree to all of these Terms, and these Terms will remain in effect while you use the Services. These Terms include the provisions in this document as well as those in the Privacy Policy ',
-      ["a", { href: "/legal/privacy-policy" }, "https://opencode.ai/legal/privacy-policy"],
+      ["a", { href: "/legal/privacy-policy" }, "the Privacy Policy"],
       ". ",
       [
         "strong",
@@ -67,7 +67,7 @@ export const termsOfService: LegalDocumentContent = {
     [
       "p",
       {},
-      "We are constantly trying to improve our Services, so these Terms may need to change along with our Services. We reserve the right to change the Terms at any time, but if we do, we will place a notice on our site located at opencode.ai, send you an email, and/or notify you by some other means.",
+      "We are constantly trying to improve our Services, so these Terms may need to change along with our Services. We reserve the right to change the Terms at any time, but if we do, we will place a notice on our site located at orbt.dev, send you an email, and/or notify you by some other means.",
     ],
     [
       "p",
@@ -84,7 +84,7 @@ export const termsOfService: LegalDocumentContent = {
       "p",
       {},
       "Orbt takes the privacy of its users very seriously. For the current Orbt Privacy Policy, please click here ",
-      ["a", { href: "https://opencode.ai/legal/privacy-policy" }, "https://opencode.ai/legal/privacy-policy"],
+      ["a", { href: "/legal/privacy-policy" }, "the Privacy Policy"],
       ".",
     ],
     ["h3", { id: "childrens-online-privacy-protection-act" }, "Children's Online Privacy Protection Act"],
@@ -235,7 +235,7 @@ export const termsOfService: LegalDocumentContent = {
       "p",
       {},
       'Certain of our Services, including Orbt Models, may be subject to payments now or in the future (the "Paid Services"). Please see our Paid Services page ',
-      ["a", { href: "https://opencode.ai/console/models" }, "https://opencode.ai/console/models"],
+      ["a", { href: "/" }, "the Paid Services page"],
       " for a description of the current Paid Services. Please note that any payment terms presented to you in the process of using or signing up for a Paid Service are deemed part of these Terms.",
     ],
     ["h3", { id: "billing" }, "Billing"],
@@ -259,7 +259,7 @@ export const termsOfService: LegalDocumentContent = {
       "p",
       {},
       "Some of the Paid Services may consist of an initial period, for which there is a one-time charge, followed by recurring period charges as agreed to by you. By choosing a recurring payment plan, you acknowledge that such Services have an initial and recurring payment feature and you accept responsibility for all recurring charges prior to cancellation. WE MAY SUBMIT PERIODIC CHARGES (E.G., MONTHLY) WITHOUT FURTHER AUTHORIZATION FROM YOU, UNTIL YOU PROVIDE PRIOR NOTICE (RECEIPT OF WHICH IS CONFIRMED BY US) THAT YOU HAVE TERMINATED THIS AUTHORIZATION OR WISH TO CHANGE YOUR PAYMENT METHOD. SUCH NOTICE WILL NOT AFFECT CHARGES SUBMITTED BEFORE WE REASONABLY COULD ACT. TO TERMINATE YOUR AUTHORIZATION OR CHANGE YOUR PAYMENT METHOD, GO TO ACCOUNT SETTINGS ",
-      ["a", { href: "https://opencode.ai/auth" }, "https://opencode.ai/auth"],
+      ["a", { href: "/" }, "the sign-in page"],
       ".",
     ],
     ["h3", { id: "free-trials-and-other-promotions" }, "Free Trials and Other Promotions"],
@@ -275,7 +275,7 @@ export const termsOfService: LegalDocumentContent = {
       "p",
       {},
       "You're free to do that at any time; please refer to our Privacy Policy ",
-      ["a", { href: "/legal/privacy-policy" }, "https://opencode.ai/legal/privacy-policy"],
+      ["a", { href: "/legal/privacy-policy" }, "the Privacy Policy"],
       ", as well as the licenses above, to understand how we treat information you provide to us after you have stopped using our Services.",
     ],
     [
@@ -293,13 +293,13 @@ export const termsOfService: LegalDocumentContent = {
     [
       "p",
       {},
-      'Orbt and its licensors, suppliers, partners, parent, subsidiaries or affiliated entities, and each of their respective officers, directors, members, employees, consultants, contract employees, representatives and agents, and each of their respective successors and assigns (Orbt and all such parties together, the "Orbt Parties") make no representations or warranties concerning the Services, including without limitation regarding any Content contained in or accessed through the Services, and the Orbt Parties will not be responsible or liable for the accuracy, copyright compliance, legality, or decency of material contained in or accessed through the Services or any claims, actions, suits procedures, costs, expenses, damages or liabilities arising out of use of, or in any way related to your participation in, the Services. The Orbt Parties make no representations or warranties regarding suggestions or recommendations of services or products offered or purchased through or in connection with the Services. THE SERVICES AND CONTENT ARE PROVIDED BY OPENCODE (AND ITS LICENSORS AND SUPPLIERS) ON AN "AS-IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING, WITHOUT LIMITATION, IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, OR THAT USE OF THE SERVICES WILL BE UNINTERRUPTED OR ERROR-FREE. SOME STATES DO NOT ALLOW LIMITATIONS ON HOW LONG AN IMPLIED WARRANTY LASTS, SO THE ABOVE LIMITATIONS MAY NOT APPLY TO YOU.',
+      'Orbt and its licensors, suppliers, partners, parent, subsidiaries or affiliated entities, and each of their respective officers, directors, members, employees, consultants, contract employees, representatives and agents, and each of their respective successors and assigns (Orbt and all such parties together, the "Orbt Parties") make no representations or warranties concerning the Services, including without limitation regarding any Content contained in or accessed through the Services, and the Orbt Parties will not be responsible or liable for the accuracy, copyright compliance, legality, or decency of material contained in or accessed through the Services or any claims, actions, suits procedures, costs, expenses, damages or liabilities arising out of use of, or in any way related to your participation in, the Services. The Orbt Parties make no representations or warranties regarding suggestions or recommendations of services or products offered or purchased through or in connection with the Services. THE SERVICES AND CONTENT ARE PROVIDED BY ORBT (AND ITS LICENSORS AND SUPPLIERS) ON AN "AS-IS" BASIS, WITHOUT WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING, WITHOUT LIMITATION, IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, OR THAT USE OF THE SERVICES WILL BE UNINTERRUPTED OR ERROR-FREE. SOME STATES DO NOT ALLOW LIMITATIONS ON HOW LONG AN IMPLIED WARRANTY LASTS, SO THE ABOVE LIMITATIONS MAY NOT APPLY TO YOU.',
     ],
     ["h3", { id: "limitation-of-liability" }, "Limitation of Liability"],
     [
       "p",
       {},
-      "TO THE FULLEST EXTENT ALLOWED BY APPLICABLE LAW, UNDER NO CIRCUMSTANCES AND UNDER NO LEGAL THEORY (INCLUDING, WITHOUT LIMITATION, TORT, CONTRACT, STRICT LIABILITY, OR OTHERWISE) SHALL ANY OF THE OPENCODE PARTIES BE LIABLE TO YOU OR TO ANY OTHER PERSON FOR (A) ANY INDIRECT, SPECIAL, INCIDENTAL, PUNITIVE OR CONSEQUENTIAL DAMAGES OF ANY KIND, INCLUDING DAMAGES FOR LOST PROFITS, BUSINESS INTERRUPTION, LOSS OF DATA, LOSS OF GOODWILL, WORK STOPPAGE, ACCURACY OF RESULTS, OR COMPUTER FAILURE OR MALFUNCTION, (B) ANY SUBSTITUTE GOODS, SERVICES OR TECHNOLOGY, (C) ANY AMOUNT, IN THE AGGREGATE, IN EXCESS OF THE GREATER OF (I) ONE-HUNDRED ($100) DOLLARS OR (II) THE AMOUNTS PAID AND/OR PAYABLE BY YOU TO OPENCODE IN CONNECTION WITH THE SERVICES IN THE TWELVE (12) MONTH PERIOD PRECEDING THIS APPLICABLE CLAIM OR (D) ANY MATTER BEYOND OUR REASONABLE CONTROL. SOME STATES DO NOT ALLOW THE EXCLUSION OR LIMITATION OF INCIDENTAL OR CONSEQUENTIAL OR CERTAIN OTHER DAMAGES, SO THE ABOVE LIMITATION AND EXCLUSIONS MAY NOT APPLY TO YOU.",
+      "TO THE FULLEST EXTENT ALLOWED BY APPLICABLE LAW, UNDER NO CIRCUMSTANCES AND UNDER NO LEGAL THEORY (INCLUDING, WITHOUT LIMITATION, TORT, CONTRACT, STRICT LIABILITY, OR OTHERWISE) SHALL ANY OF THE ORBT PARTIES BE LIABLE TO YOU OR TO ANY OTHER PERSON FOR (A) ANY INDIRECT, SPECIAL, INCIDENTAL, PUNITIVE OR CONSEQUENTIAL DAMAGES OF ANY KIND, INCLUDING DAMAGES FOR LOST PROFITS, BUSINESS INTERRUPTION, LOSS OF DATA, LOSS OF GOODWILL, WORK STOPPAGE, ACCURACY OF RESULTS, OR COMPUTER FAILURE OR MALFUNCTION, (B) ANY SUBSTITUTE GOODS, SERVICES OR TECHNOLOGY, (C) ANY AMOUNT, IN THE AGGREGATE, IN EXCESS OF THE GREATER OF (I) ONE-HUNDRED ($100) DOLLARS OR (II) THE AMOUNTS PAID AND/OR PAYABLE BY YOU TO ORBT IN CONNECTION WITH THE SERVICES IN THE TWELVE (12) MONTH PERIOD PRECEDING THIS APPLICABLE CLAIM OR (D) ANY MATTER BEYOND OUR REASONABLE CONTROL. SOME STATES DO NOT ALLOW THE EXCLUSION OR LIMITATION OF INCIDENTAL OR CONSEQUENTIAL OR CERTAIN OTHER DAMAGES, SO THE ABOVE LIMITATION AND EXCLUSIONS MAY NOT APPLY TO YOU.",
     ],
     ["h3", { id: "indemnity" }, "Indemnity"],
     [
@@ -347,7 +347,7 @@ export const termsOfService: LegalDocumentContent = {
     [
       "p",
       {},
-      "YOU AND OPENCODE WAIVE ANY CONSTITUTIONAL AND STATUTORY RIGHTS TO GO TO COURT AND HAVE A TRIAL IN FRONT OF A JUDGE OR JURY. You and Orbt are instead choosing to have claims and disputes resolved by arbitration. Arbitration procedures are typically more limited, more efficient, and less costly than rules applicable in court and are subject to very limited review by a court. In any litigation between you and Orbt over whether to vacate or enforce an arbitration award, YOU AND OPENCODE WAIVE ALL RIGHTS TO A JURY TRIAL, and elect instead to have the dispute be resolved by a judge.",
+      "YOU AND ORBT WAIVE ANY CONSTITUTIONAL AND STATUTORY RIGHTS TO GO TO COURT AND HAVE A TRIAL IN FRONT OF A JUDGE OR JURY. You and Orbt are instead choosing to have claims and disputes resolved by arbitration. Arbitration procedures are typically more limited, more efficient, and less costly than rules applicable in court and are subject to very limited review by a court. In any litigation between you and Orbt over whether to vacate or enforce an arbitration award, YOU AND ORBT WAIVE ALL RIGHTS TO A JURY TRIAL, and elect instead to have the dispute be resolved by a judge.",
     ],
     ["h4", { id: "waiver-of-class" }, "Waiver of Class or Consolidated Actions"],
     [

@@ -114,6 +114,9 @@ export default {
   "settings.editor.completion.title": "Completion",
   "settings.editor.ghostText.title": "AI completion",
   "settings.editor.ghostText.description": "Suggest code at the caret while you type. Tab accepts, Escape dismisses, Ctrl+Space asks now.",
+  "settings.editor.completionModel.title": "Completion model",
+  "settings.editor.completionModel.description": "Model that suggests code at the caret. Defaults to the chat model.",
+  "settings.editor.completionModel.chat": "Same as chat",
   "settings.editor.privacy.title": "Privacy",
   "settings.editor.privacy.description": "While AI completion is on, the code around your caret is sent to your selected model provider.",
 }

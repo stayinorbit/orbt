@@ -54,6 +54,16 @@ export function ghostPrompt(input: GhostRequest) {
   ].join("\n")
 }
 
+/** The model a completion request names: the chosen completion model, else the chat model without its variant. */
+export function ghostModel(
+  chosen: { readonly providerID: string; readonly id: string } | undefined,
+  chat: { readonly providerID: string; readonly modelID: string } | undefined,
+) {
+  if (chosen) return chosen
+
+  return chat ? { providerID: chat.providerID, id: chat.modelID } : undefined
+}
+
 /** The model's reply as insertable text, or nothing when it is not a usable completion. */
 export function sanitizeGhost(raw: string) {
   let text = raw.replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "")

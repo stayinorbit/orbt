@@ -3,6 +3,7 @@ import {
   GHOST_MAX_CHARS,
   GHOST_PREFIX_CHARS,
   GHOST_SUFFIX_CHARS,
+  ghostModel,
   ghostPrompt,
   ghostRequest,
   reuseSegments,
@@ -34,6 +35,25 @@ describe("ghostPrompt", () => {
     expect(prompt).toContain("Language: typescript")
     expect(prompt).toContain("no explanation, no markdown and no code fences")
     expect(prompt).toContain("Do not repeat code that appears before the caret")
+  })
+})
+
+describe("ghostModel", () => {
+  const chat = { providerID: "anthropic", modelID: "claude-sonnet", variant: "high" }
+
+  test("uses the chosen completion model without the chat variant", () => {
+    expect(ghostModel({ providerID: "opencode", id: "big-pickle" }, chat)).toEqual({
+      providerID: "opencode",
+      id: "big-pickle",
+    })
+  })
+
+  test("falls back to the chat model", () => {
+    expect(ghostModel(undefined, chat)).toEqual({ providerID: "anthropic", id: "claude-sonnet" })
+  })
+
+  test("omits the model when neither is set", () => {
+    expect(ghostModel(undefined, undefined)).toBeUndefined()
   })
 })
 

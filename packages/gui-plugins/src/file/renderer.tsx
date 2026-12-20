@@ -747,6 +747,12 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
           description: ctx.t("settings.editor.ghostText.description"),
           keywords: "completion autocomplete suggestion copilot ghost text",
         },
+        {
+          id: "settings-editor-completion-model",
+          title: ctx.t("settings.editor.completionModel.title"),
+          description: ctx.t("settings.editor.completionModel.description"),
+          keywords: "completion autocomplete model provider",
+        },
       ]
     },
     render: () => (

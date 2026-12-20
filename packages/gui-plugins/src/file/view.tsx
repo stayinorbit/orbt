@@ -21,6 +21,7 @@ import { artifactKind } from "@opencode/util/artifact"
 import ArtifactView from "./artifact-view"
 import {
   buildLayoutFromLines,
+  displayToReal,
   editFromDisplay,
   foldableBlocksInLines,
   hiddenLines,
@@ -48,29 +49,17 @@ import { useShared } from "./context"
 import { createPreviewFind, PreviewFindBar } from "./find"
 import {
   createGhostTextState,
-  ghostTextOffset,
-  ghostTextSuggestion,
   transitionGhostText,
   type GhostTextEffect,
   type GhostTextEvent,
   type GhostTextState,
 } from "./ghost-text-machine"
-import { ghostPrompt, ghostRequest, sanitizeGhost, type GhostSegment } from "./ghost-text"
+import { ghostPrompt, ghostRequest, GHOST_TIMEOUT_MS, sanitizeGhost, type GhostSegment } from "./ghost-text"
 import {
   EDITOR_FONT_SIZE,
   EDITOR_MAX_FONT_SIZE,
   EDITOR_MIN_FONT_SIZE,
 } from "./preferences"
-import {
-  createIntentCodingState,
-  intentCodingBlocks,
-  intentCodingSuggestion,
-  intentCodingOffset,
-  transitionIntentCoding,
-  type IntentCodingEvent,
-  type IntentCodingState,
-} from "./intent-coding-machine"
-import { chatPrompt, intentPrompt, intentRequest, sanitizeIntent } from "./intent-coding"
 import { codingActivityFromEvent, type CodingOperation } from "./coding-activity"
 import type FileDefinition from "./index"
 import { fileTabPath } from "./path"
@@ -143,8 +132,8 @@ function displayLineAt(layout: FoldLayout, offset: number): FoldLine | undefined
   return found ?? lines[0]
 }
 
-function insertGhostAt(segments: readonly GhostSegment[], at: number, ghost: string): GhostSegment[] {
-  const out: GhostSegment[] = []
+function insertGhostAt(segments: readonly RenderSegment[], at: number, ghost: string): RenderSegment[] {
+  const out: RenderSegment[] = []
   let offset = 0
   let inserted = false
 
@@ -154,10 +143,10 @@ function insertGhostAt(segments: readonly GhostSegment[], at: number, ghost: str
     if (!inserted && at <= end) {
       const local = Math.max(0, at - offset)
 
-      if (local > 0) out.push({ text: segment.text.slice(0, local), style: segment.style })
+      if (local > 0) out.push({ ...segment, text: segment.text.slice(0, local) })
       out.push({ text: ghost, ghost: true })
 
-      if (local < segment.text.length) out.push({ text: segment.text.slice(local), style: segment.style })
+      if (local < segment.text.length) out.push({ ...segment, text: segment.text.slice(local) })
       inserted = true
     } else out.push(segment)
 
@@ -472,7 +461,7 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
   let editorRef: HTMLTextAreaElement | undefined
   let ghostTimer: ReturnType<typeof setTimeout> | undefined
   let ghostController: AbortController | undefined
-  let intentTimer: ReturnType<typeof setTimeout> | undefined
+  let ghostErrorTimer: number | undefined
 
   const editorPreferences = () => ctx.stores.editor.value
   const fontSize = createMemo(() => clampFontSize(editorPreferences().fontSize ?? EDITOR_FONT_SIZE))
@@ -579,7 +568,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
   const toggleCollapse = (startLine: number) => {
     setCollapsed(startLine, (prev) => !prev)
     dispatchGhost({ type: "dismiss" })
-    dispatchIntent({ type: "dismiss" })
 
     // Folding shortens the textarea content, so the browser clamps its scroll. Re-read it after layout.
     requestAnimationFrame(() => {
@@ -605,21 +593,12 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     if (result.folds !== collapsed) setCollapsed(reconcile(result.folds))
     edit(result.text)
     setAgentDiff(undefined)
-
-    return result.displayCaret
   }
 
   const [ghost, setGhost] = createSignal<GhostTextState>(createGhostTextState(ctx.stores.editor.value.ghostText))
   const [ghostError, setGhostError] = createSignal<string | undefined>()
-  const [intentError, setIntentError] = createSignal<string | undefined>()
   const [scrollX, setScrollX] = createSignal(0)
   const [scrollY, setScrollY] = createSignal(0)
-
-  const [intent, setIntent] = createSignal<IntentCodingState>(
-    createIntentCodingState(ctx.stores.editor.value.intentCoding),
-  )
-
-  const [intentInput, setIntentInput] = createSignal("")
 
   type AgentChange = ContentDiff & { readonly before: string; readonly after: string }
 
@@ -734,22 +713,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
         description: cause instanceof Error ? cause.message : String(cause),
       })
     }
-  }
-
-  const sendIntentChat = () => {
-    const text = intentInput().trim()
-
-    if (!text) return
-
-    const state = intent()
-    const offset = editorRef?.selectionStart ?? 0
-
-    if (state.status === "ready") dispatchIntent({ type: "chat.open", attempt: state.attempt, offset })
-    else if (state.status === "idle") dispatchIntent({ type: "chat.open", attempt: state.issued, offset })
-
-    dispatchIntent({ type: "chat.input", text })
-    dispatchIntent({ type: "chat.send" })
-    setIntentInput("")
   }
 
   // One timer for every activity source, reset by the next operation; no per-source timers.
@@ -941,9 +904,15 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     if (codingActivity()) setActivity(changeStore, undefined)
   })
 
-  const showIntentError = (message: string) => {
-    setIntentError(message)
-    window.setTimeout(() => setIntentError(undefined), 6000)
+  const showGhostError = (message: string) => {
+    setGhostError(message)
+
+    if (ghostErrorTimer) window.clearTimeout(ghostErrorTimer)
+
+    ghostErrorTimer = window.setTimeout(() => {
+      ghostErrorTimer = undefined
+      setGhostError(undefined)
+    }, 6000)
   }
 
   const cancelGhost = () => {
@@ -955,9 +924,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
   function runGhost(effect: GhostTextEffect) {
     if (effect.type === "cancel") return cancelGhost()
-
-    // A pending request carries a display offset; real offsets only agree when nothing is folded.
-    if (folded()) return
 
     if (effect.type === "debounce") {
       clearTimeout(ghostTimer)
@@ -972,9 +938,11 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
     const target = path()
     const text = editorValue()
+    // The caret offset is in the folded textarea; request context from the real file.
+    const realOffset = folded() ? displayToReal(foldLayout(), effect.offset) : effect.offset
 
     // Nothing to continue: no file, not editable, at the file start, or only whitespace before the caret.
-    if (!target || !canEdit() || effect.offset <= 0 || !text.slice(0, effect.offset).trim()) {
+    if (!target || !canEdit() || effect.offset <= 0 || realOffset <= 0 || !text.slice(0, realOffset).trim()) {
       dispatchGhost({ type: "failed", attempt: effect.attempt })
 
       return
@@ -983,34 +951,46 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     const controller = new AbortController()
     ghostController = controller
 
+    let timedOut = false
+
+    const timeout = setTimeout(() => {
+      timedOut = true
+      controller.abort()
+    }, GHOST_TIMEOUT_MS)
+
     const completionModel = props.screen.composer.model()
+    // Omit the chat variant so a slow reasoning effort does not slow completions; the server uses its default model
+    // when the chat has none selected.
+    const prompt = ghostPrompt(ghostRequest(text, realOffset, target, language()))
 
-    // Never fall back to the server's default model: completion must use the model chosen in the chat.
-    if (!completionModel) {
-      setGhostError(ctx.t("view.ghostNoModel"))
-      window.setTimeout(() => setGhostError(undefined), 6000)
-      dispatchGhost({ type: "failed", attempt: effect.attempt })
+    const request = completionModel
+      ? { prompt, model: { providerID: completionModel.providerID, id: completionModel.modelID } }
+      : { prompt }
 
-      return
-    }
-
-    const request = {
-      prompt: ghostPrompt(ghostRequest(text, effect.offset, target, language())),
-      model: {
-        providerID: completionModel.providerID,
-        id: completionModel.modelID,
-        variant: completionModel.variant,
-      },
-    }
-
+    setGhostError(undefined)
     void props.session.server.client.experimental.generate.text(request, { signal: controller.signal }).then(
       (result) => {
-        setGhostError(undefined)
+        clearTimeout(timeout)
+
+        if (ghostController === controller) ghostController = undefined
+
+        if (controller.signal.aborted) return dispatchGhost({ type: "failed", attempt: effect.attempt })
+
         dispatchGhost({ type: "resolved", attempt: effect.attempt, text: sanitizeGhost(result.text) })
       },
       (error) => {
-        setGhostError(error instanceof Error ? error.message : String(error))
-        window.setTimeout(() => setGhostError(undefined), 6000)
+        clearTimeout(timeout)
+
+        if (ghostController === controller) ghostController = undefined
+
+        // Aborts from typing again are expected; a timeout is worth surfacing.
+        if (controller.signal.aborted && !timedOut) return dispatchGhost({ type: "failed", attempt: effect.attempt })
+
+        showGhostError(
+          timedOut
+            ? ctx.t("view.ghostTimeout")
+            : ctx.t("view.ghostFailed", { message: error instanceof Error ? error.message : String(error) }),
+        )
         dispatchGhost({ type: "failed", attempt: effect.attempt })
       },
     )
@@ -1023,140 +1003,7 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     next.effects.forEach(runGhost)
   }
 
-  function dispatchIntent(event: IntentCodingEvent) {
-    const next = transitionIntentCoding(intent(), event)
-
-    setIntent(next.state)
-    next.effects.forEach((effect) => {
-      if (effect.type === "cancel") {
-        clearTimeout(intentTimer)
-        intentTimer = undefined
-
-        return
-      }
-
-      if (folded()) return
-
-      if (effect.type === "debounce") {
-        clearTimeout(intentTimer)
-        intentTimer = setTimeout(() => {
-          if (!editorRef) return
-
-          dispatchIntent({ type: "debounce.fired", attempt: effect.attempt, offset: editorRef.selectionStart })
-        }, effect.delayMs)
-
-        return
-      }
-
-      if (effect.type === "chat.request") {
-        const target = path()
-        const text = editorValue()
-
-        if (!target || !canEdit()) {
-          showIntentError(ctx.t("view.intentUnavailable"))
-          dispatchIntent({ type: "chat.failed", attempt: effect.attempt })
-
-          return
-        }
-
-        const completionModel = props.screen.composer.model()
-
-        if (!completionModel) {
-          showIntentError(ctx.t("view.intentNoModel"))
-          dispatchIntent({ type: "chat.failed", attempt: effect.attempt })
-
-          return
-        }
-
-        const prompt = chatPrompt(intentRequest(text, effect.offset, target, language()), effect.text)
-
-        const request = {
-          prompt,
-          model: {
-            providerID: completionModel.providerID,
-            id: completionModel.modelID,
-            variant: completionModel.variant,
-          },
-        }
-
-        void props.session.server.client.experimental.generate.text(request, {}).then(
-          (result) => {
-            const suggestion = sanitizeIntent(result.text)
-
-            if (!suggestion.explanation && !suggestion.code) {
-              showIntentError(ctx.t("view.intentEmpty"))
-              dispatchIntent({ type: "chat.failed", attempt: effect.attempt })
-
-              return
-            }
-
-            setIntentError(undefined)
-            dispatchIntent({ type: "chat.resolved", attempt: effect.attempt, suggestion })
-          },
-          (error) => {
-            showIntentError(error instanceof Error ? error.message : String(error))
-            dispatchIntent({ type: "chat.failed", attempt: effect.attempt })
-          },
-        )
-
-        return
-      }
-
-      if (effect.type === "request") {
-        const target = path()
-        const text = editorValue()
-
-        if (!target || !canEdit()) {
-          showIntentError(ctx.t("view.intentUnavailable"))
-          dispatchIntent({ type: "failed", attempt: effect.attempt })
-
-          return
-        }
-
-        const completionModel = props.screen.composer.model()
-
-        if (!completionModel) {
-          showIntentError(ctx.t("view.intentNoModel"))
-          dispatchIntent({ type: "failed", attempt: effect.attempt })
-
-          return
-        }
-
-        const request = {
-          prompt: intentPrompt(intentRequest(text, effect.offset, target, language())),
-          model: {
-            providerID: completionModel.providerID,
-            id: completionModel.modelID,
-            variant: completionModel.variant,
-          },
-        }
-
-        void props.session.server.client.experimental.generate.text(request, {}).then(
-          (result) => {
-            const suggestion = sanitizeIntent(result.text)
-
-            if (!suggestion.explanation && !suggestion.code) {
-              showIntentError(ctx.t("view.intentEmpty"))
-              dispatchIntent({ type: "failed", attempt: effect.attempt })
-
-              return
-            }
-
-            setIntentError(undefined)
-            dispatchIntent({ type: "resolved", attempt: effect.attempt, suggestion })
-          },
-          (error) => {
-            showIntentError(error instanceof Error ? error.message : String(error))
-            dispatchIntent({ type: "failed", attempt: effect.attempt })
-          },
-        )
-      }
-    })
-  }
-
   const acceptGhost = (textarea: HTMLTextAreaElement) => {
-    if (folded()) return
-
     const state = ghost()
 
     if (
@@ -1168,42 +1015,30 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
     const start = textarea.selectionStart
     const value = textarea.value
+    const next = value.slice(0, start) + state.text + value.slice(start)
 
-    edit(value.slice(0, start) + state.text + value.slice(textarea.selectionEnd))
+    if (folded()) {
+      // The diff cannot place the caret inside a run of identical characters (for example a repeated newline),
+      // so keep the caret the edit itself produced.
+      const caret = start + state.text.length
+
+      applyDisplayEdit(next)
+      dispatchGhost({ type: "accepted", attempt: state.attempt })
+      showCodingActivity({ path: path(), kind: "change" })
+
+      requestAnimationFrame(() => {
+        textarea.setSelectionRange(caret, caret)
+      })
+
+      return
+    }
+
+    edit(next)
     dispatchGhost({ type: "accepted", attempt: state.attempt })
     showCodingActivity({ path: path(), kind: "change" })
 
     requestAnimationFrame(() => {
       const caret = start + state.text.length
-
-      textarea.setSelectionRange(caret, caret)
-    })
-  }
-
-  const acceptIntent = (textarea: HTMLTextAreaElement, code: string, blockIndex?: number) => {
-    if (folded()) return
-
-    const state = intent()
-
-    if (state.status !== "ready") return
-
-    const offset = intentCodingOffset(state)
-
-    if (textarea.selectionStart !== textarea.selectionEnd || textarea.selectionStart !== offset) return
-
-    const start = textarea.selectionStart
-    const value = textarea.value
-
-    edit(value.slice(0, start) + code + value.slice(textarea.selectionEnd))
-    dispatchIntent(
-      blockIndex === undefined
-        ? { type: "accepted", attempt: state.attempt }
-        : { type: "block.accept", attempt: state.attempt, index: blockIndex },
-    )
-    showCodingActivity({ path: path(), kind: "change" })
-
-    requestAnimationFrame(() => {
-      const caret = start + code.length
 
       textarea.setSelectionRange(caret, caret)
     })
@@ -1224,20 +1059,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     },
   )
 
-  createKeyed(
-    () => ctx.stores.editor.value.intentCoding,
-    (enabled) => {
-      setIntentError(undefined)
-      dispatchIntent({ type: "setting.changed", enabled })
-    },
-    {
-      otherwise: () => {
-        setIntentError(undefined)
-        dispatchIntent({ type: "setting.changed", enabled: false })
-      },
-    },
-  )
-
   const resetEditorScroll = () => {
     setScrollX(0)
     setScrollY(0)
@@ -1254,10 +1075,8 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     () => path(),
     () => {
       setGhostError(undefined)
-      setIntentError(undefined)
       setAgentDiff(undefined)
       dispatchGhost({ type: "dismiss" })
-      dispatchIntent({ type: "dismiss" })
       resetEditorScroll()
     },
     {
@@ -1265,7 +1084,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
         setGhostError(undefined)
         setAgentDiff(undefined)
         dispatchGhost({ type: "dismiss" })
-        dispatchIntent({ type: "dismiss" })
         resetEditorScroll()
       },
     },
@@ -1273,7 +1091,8 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
   onCleanup(() => {
     cancelGhost()
-    clearTimeout(intentTimer)
+
+    if (ghostErrorTimer) window.clearTimeout(ghostErrorTimer)
   })
 
   makeEventListener(window, "keydown", (event: KeyboardEvent) => {
@@ -1356,16 +1175,17 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
         )
       : []
 
-    const tokens = markBracketMatches(tokenLines()[index] ?? [], positions)
-    const suggestion = folded() ? "" : (ghostTextSuggestion(ghost()) ?? "")
-
-    if (!suggestion) return tokens
-    const at = ghostTextOffset(ghost()) - line.displayStart
-
-    if (at < 0 || at > line.length) return tokens
-
-    return insertGhostAt(tokens, at, suggestion)
+    return markBracketMatches(tokenLines()[index] ?? [], positions)
   }
+
+  // The suggestion only touches the line under the caret, so keystrokes do not retokenize the other rows.
+  const ghostOverlay = createMemo(() => {
+    const state = ghost()
+
+    if (state.status !== "ready") return undefined
+
+    return { offset: state.offset, text: state.text }
+  })
 
   const syncSelection = (textarea: HTMLTextAreaElement) => {
     setSelection({ start: textarea.selectionStart, end: textarea.selectionEnd })
@@ -1530,7 +1350,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     pendingScrollX = event.currentTarget.scrollLeft
     pendingScrollY = event.currentTarget.scrollTop
     dispatchGhost({ type: "dismiss" })
-    dispatchIntent({ type: "dismiss" })
 
     if (scrollFrame !== undefined) return
     scrollFrame = requestAnimationFrame(() => {
@@ -1719,9 +1538,15 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     const textarea = event.currentTarget
     const key = event.key
     const mod = event.metaKey || event.ctrlKey
-    const blocks = intentCodingBlocks(intent())
 
     if (mod && !event.altKey) {
+      if (event.code === "Space") {
+        event.preventDefault()
+        dispatchGhost({ type: "trigger" })
+
+        return
+      }
+
       if (key === "=" || key === "+") {
         event.preventDefault()
         adjustZoom(1)
@@ -1806,21 +1631,13 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     }
 
     if (key === "Tab" && !mod && !event.altKey) {
-      if (
-        !event.shiftKey &&
-        textarea.selectionStart === textarea.selectionEnd &&
-        blocks.length > 0
-      ) {
-        event.preventDefault()
-        acceptIntent(textarea, blocks.join("\n"))
-
-        return
-      }
+      const state = ghost()
 
       if (
         !event.shiftKey &&
         textarea.selectionStart === textarea.selectionEnd &&
-        ghost().status === "ready"
+        state.status === "ready" &&
+        state.offset === textarea.selectionStart
       ) {
         event.preventDefault()
         acceptGhost(textarea)
@@ -1843,8 +1660,7 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     if (key === "Escape") {
       event.preventDefault()
 
-      if (blocks.length > 0) dispatchIntent({ type: "dismiss" })
-      else if (ghost().status === "ready") dispatchGhost({ type: "dismiss" })
+      if (ghost().status !== "off" && ghost().status !== "idle") dispatchGhost({ type: "dismiss" })
 
       return
     }
@@ -1952,14 +1768,18 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     const textarea = event.currentTarget
 
     syncSelection(textarea)
+    const inserted = !event.isComposing && event.inputType.startsWith("insert")
 
     if (folded()) {
-      const displayCaret = applyDisplayEdit(textarea.value)
+      // Keep the caret the browser placed; the diff alone cannot tell which repeated character is new.
+      const displayCaret = textarea.selectionStart
+
+      applyDisplayEdit(textarea.value)
 
       if (!event.isComposing) requestAnimationFrame(() => textarea.setSelectionRange(displayCaret, displayCaret))
 
-      dispatchGhost({ type: "dismiss" })
-      dispatchIntent({ type: "dismiss" })
+      if (inserted) dispatchGhost({ type: "typed" })
+      else dispatchGhost({ type: "dismiss" })
 
       return
     }
@@ -1971,14 +1791,13 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
     if (line) requestAnimationFrame(() => measureLine(line))
 
-    if (event.isComposing || !event.inputType.startsWith("insert")) {
+    if (!inserted) {
       dispatchGhost({ type: "dismiss" })
 
       return
     }
 
     dispatchGhost({ type: "typed" })
-    dispatchIntent({ type: "typed" })
   }
 
   onCleanup(() => {
@@ -2317,34 +2136,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
           />
         </Show>
       </div>
-      <Show when={ctx.stores.editor.value.intentCoding}>
-        <div class="file-intent-bar flex shrink-0 items-center gap-2 border-b border-v2-border-border-subtle bg-v2-background-bg-base px-3 py-1.5">
-          <span class="text-12-medium text-v2-text-text-muted">{ctx.t("settings.editor.intentCoding.title")}</span>
-          <input
-            class="min-w-0 flex-1 bg-transparent text-12-regular outline-none"
-            placeholder={ctx.t("settings.editor.intentCoding.placeholder")}
-            value={intentInput()}
-            onInput={(event) => setIntentInput(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault()
-                sendIntentChat()
-              }
-            }}
-          />
-          <Show when={intent().status === "answering"}>
-            <span class="text-12-regular text-v2-text-text-muted">
-              {ctx.t("settings.editor.intentCoding.thinking")}
-            </span>
-          </Show>
-          <button
-            class="shrink-0 rounded bg-v2-background-bg-hover px-2 py-0.5 text-12-medium text-v2-text-text-base"
-            onClick={sendIntentChat}
-          >
-            {ctx.t("settings.editor.intentCoding.send")}
-          </button>
-        </div>
-      </Show>
       <div class="relative min-h-0 flex-1 overflow-hidden" onWheel={handleEditorWheel}>
         <div class="file-editor-code pointer-events-none absolute inset-y-0 right-0 z-0 overflow-hidden">
           <Show when={activeLine()}>
@@ -2437,12 +2228,28 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
           <div ref={codeRef} class="file-editor-lines" style={{ transform: `translate(${-scrollX()}px, ${-scrollY()}px)` }}>
             <For each={visibleNumbers()}>
               {(number) => {
-                const segments = createMemo(() => {
+                const baseSegments = createMemo(() => {
                   const index = rowIndex().get(number)
 
                   if (index === undefined) return []
 
                   return segmentsForLine(foldLayout().lines[index], index)
+                })
+
+                const segments = createMemo(() => {
+                  const tokens = baseSegments()
+                  const overlay = ghostOverlay()
+
+                  if (!overlay) return tokens
+                  const index = rowIndex().get(number)
+
+                  if (index === undefined) return tokens
+                  const line = foldLayout().lines[index]
+                  const at = overlay.offset - line.displayStart
+
+                  if (at < 0 || at > line.length) return tokens
+
+                  return insertGhostAt(tokens, at, overlay.text)
                 })
 
                 return (
@@ -2499,7 +2306,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
           onMouseUp={(event) => syncSelection(event.currentTarget)}
           onBlur={() => {
             dispatchGhost({ type: "dismiss" })
-            dispatchIntent({ type: "dismiss" })
           }}
           wrap={softWrap() ? "soft" : "off"}
           spellcheck={false}
@@ -2569,17 +2375,7 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
               class="file-editor-code pointer-events-none absolute bottom-2 right-4 z-30 text-12-regular"
               style={{ color: "var(--v2-text-text-faint)" }}
             >
-              {ctx.t("view.ghostFailed", { message: message() })}
-            </div>
-          )}
-        </Show>
-        <Show when={intentError()}>
-          {(message) => (
-            <div
-              class="file-editor-code pointer-events-none absolute bottom-8 right-4 z-30 text-12-regular"
-              style={{ color: "var(--v2-text-text-faint)" }}
-            >
-              {ctx.t("view.intentFailed", { message: message() })}
+              {message()}
             </div>
           )}
         </Show>
@@ -2589,47 +2385,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
               {ctx.t("view.zoom", { percent: Math.round((size / EDITOR_FONT_SIZE) * 100) })}
             </div>
           )}
-        </Show>
-        <Show when={intentCodingSuggestion(intent())}>
-          {(suggestion) => {
-            const state = intent()
-            const blocks = state.status === "ready" ? intentCodingBlocks(state) : []
-            const attempt = state.status === "ready" ? state.attempt : -1
-
-            return (
-              <div
-                class="file-intent-suggestion pointer-events-auto absolute right-4 top-12 z-30 max-w-sm rounded border border-v2-border-border-subtle bg-v2-background-bg-elevated p-3 text-12-regular opacity-80"
-                style={{ color: "var(--v2-text-text-base)" }}
-              >
-                <Show when={suggestion().explanation}>
-                  <div class="mb-1 text-v2-text-text-muted">{suggestion().explanation}</div>
-                </Show>
-                <div class="flex flex-col gap-1">
-                  <For each={blocks}>
-                    {(block, index) => (
-                      <div class="flex items-start gap-2">
-                        <pre class="min-w-0 flex-1 font-mono text-12-regular whitespace-pre-wrap">{block}</pre>
-                        <button
-                          type="button"
-                          class="shrink-0 self-center rounded p-0.5 text-12-regular text-v2-text-text-muted hover:bg-v2-background-bg-hover"
-                          onClick={() => dispatchIntent({ type: "block.reject", attempt, index: index() })}
-                        >
-                          ✕
-                        </button>
-                        <button
-                          type="button"
-                          class="shrink-0 self-center rounded p-0.5 text-12-regular text-v2-text-text-muted hover:bg-v2-background-bg-hover"
-                          onClick={() => editorRef && acceptIntent(editorRef, block, index())}
-                        >
-                          ✓
-                        </button>
-                      </div>
-                    )}
-                  </For>
-                </div>
-              </div>
-            )
-          }}
         </Show>
       </div>
       <div class="file-editor-status flex h-6 shrink-0 items-center gap-3 px-3 text-12-regular text-v2-text-text-muted">

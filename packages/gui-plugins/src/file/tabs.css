@@ -4,11 +4,6 @@
   font-style: italic;
 }
 
-.file-intent-bar {
-  background: linear-gradient(180deg, var(--v2-background-bg-elevated), var(--v2-background-bg-base));
-  box-shadow: 0 1px 0 var(--v2-border-border-subtle);
-}
-
 .file-editor-root {
   --editor-font-size: 14px;
   --editor-line-height: calc(var(--editor-font-size) * 1.5);
@@ -204,11 +199,6 @@
   100% {
     opacity: 0;
   }
-}
-
-.file-intent-suggestion {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
-  backdrop-filter: blur(8px);
 }
 
 /* The status row grows in when the agent starts writing or deleting. */

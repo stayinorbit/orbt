@@ -664,14 +664,14 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
   ctx.add(
     Command,
     (): Command => ({
-      id: "intent-coding",
-      title: ctx.t("command.intent.toggle"),
+      id: "ghost-text",
+      title: ctx.t("command.ghost.toggle"),
       group: ctx.t("command.category.view"),
-      keywords: "intent coding ai suggestion",
+      keywords: "autocomplete completion copilot ai suggestion ghost text",
       editable: true,
       run: () => {
         ctx.stores.editor.update((preferences) => {
-          preferences.intentCoding = !preferences.intentCoding
+          preferences.ghostText = !preferences.ghostText
         })
       },
     }),
@@ -745,13 +745,7 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
           id: "settings-editor-ghost-text",
           title: ctx.t("settings.editor.ghostText.title"),
           description: ctx.t("settings.editor.ghostText.description"),
-          keywords: "completion autocomplete suggestion copilot",
-        },
-        {
-          id: "settings-editor-intent-coding",
-          title: ctx.t("settings.editor.intentCoding.title"),
-          description: ctx.t("settings.editor.intentCoding.description"),
-          keywords: "intent coding ai collaborator suggestion",
+          keywords: "completion autocomplete suggestion copilot ghost text",
         },
       ]
     },

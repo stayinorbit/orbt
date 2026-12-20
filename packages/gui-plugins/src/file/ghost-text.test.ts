@@ -31,7 +31,9 @@ describe("ghostPrompt", () => {
 
     expect(prompt).toContain("<CURSOR>")
     expect(prompt).toContain("File: src/a.ts")
-    expect(prompt).toContain("no explanation and no code fences")
+    expect(prompt).toContain("Language: typescript")
+    expect(prompt).toContain("no explanation, no markdown and no code fences")
+    expect(prompt).toContain("Do not repeat code that appears before the caret")
   })
 })
 
@@ -44,12 +46,24 @@ describe("sanitizeGhost", () => {
     expect(sanitizeGhost("```ts\nconst x = 1\n```")).toBe("const x = 1")
   })
 
+  test("extracts a fenced block from prose", () => {
+    expect(sanitizeGhost("Here is the completion:\n```ts\nconst x = 1\n```\nHope that helps.")).toBe("const x = 1")
+  })
+
+  test("strips an unclosed code fence", () => {
+    expect(sanitizeGhost("```ts\nconst x = 1")).toBe("const x = 1")
+  })
+
+  test("normalizes line endings and trims trailing whitespace", () => {
+    expect(sanitizeGhost("const a = 1  \r\nconst b = 2\r\n")).toBe("const a = 1\nconst b = 2")
+  })
+
   test("drops whitespace-only replies", () => {
     expect(sanitizeGhost("   \n\t")).toBe("")
   })
 
-  test("drops a reply that repeats the caret marker", () => {
-    expect(sanitizeGhost("<CURSOR>\nconst x = 1")).toBe("")
+  test("takes what follows an echoed caret marker", () => {
+    expect(sanitizeGhost("const a <CURSOR> = 1")).toBe(" = 1")
   })
 
   test("drops a reply that is too long", () => {
@@ -57,7 +71,7 @@ describe("sanitizeGhost", () => {
   })
 
   test("drops a reply with too many lines", () => {
-    expect(sanitizeGhost("a\nb\nc\nd")).toBe("")
+    expect(sanitizeGhost("a\nb\nc\nd\ne\nf")).toBe("")
   })
 })
 

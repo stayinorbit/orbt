@@ -1,4 +1,4 @@
-import { encodeFilePath } from "@opencode/util/path"
+import { encodeFilePath, getFilename } from "@opencode/util/path"
 import type { Files } from "@opencode/plugin/gui"
 
 export function pathToFileUrl(filepath: string): string {
@@ -11,6 +11,16 @@ export const fileTabId = (file: Files, path: string) => `//${encodeFilePath(file
 export const fileTabPath = (file: Files, id: string) => file.resolve(`file:${id}`)
 
 export const isFileTab = (id: string) => id.startsWith("//")
+
+/** The parent folder shown on a tab only when another open tab shares the same filename. */
+export function fileTabParent(path: string, siblings: readonly string[]): string | undefined {
+  const name = getFilename(path)
+
+  if (!siblings.some((other) => other !== path && getFilename(other) === name)) return undefined
+  const slash = path.lastIndexOf("/")
+
+  return slash > 0 ? path.slice(0, slash) : undefined
+}
 
 /** The file:// URL the browser pane loads for a workspace file. */
 export const workspaceFileUrl = (root: string, path: string) =>

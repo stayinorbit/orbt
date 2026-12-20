@@ -23,6 +23,25 @@ describe("foldableBlocks", () => {
   test("adjacent open and close lines are ignored", () => {
     expect(foldableBlocks(["{", "}"].join("\n"))).toEqual([])
   })
+
+  test("brackets in strings and comments are ignored", () => {
+    const text = [
+      "function x() {",
+      '  const a = "{"',
+      "  // }",
+      "  /* } */",
+      "  return a",
+      "}",
+    ].join("\n")
+
+    expect(foldableBlocks(text)).toEqual([{ startLine: 0, endLine: 5 }])
+  })
+
+  test("a mismatched closer does not fold partial code", () => {
+    const text = ["{", "  [", ")", "]"].join("\n")
+
+    expect(foldableBlocks(text)).toEqual([{ startLine: 1, endLine: 3 }])
+  })
 })
 
 describe("hiddenLines", () => {

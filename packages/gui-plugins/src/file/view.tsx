@@ -3,7 +3,12 @@ import { createStore, reconcile } from "solid-js/store"
 import { Dynamic } from "solid-js/web"
 import { isSupportedLanguage, type Lang, type ThemedToken } from "@pierre/highlights"
 import { makeEventListener } from "@solid-primitives/event-listener"
+import { createResizeObserver } from "@solid-primitives/resize-observer"
 import type { FileSearchHandle } from "@opencode/session-ui/file"
+import { FileSearchBar } from "@opencode/session-ui/file-search"
+import { Icon } from "@opencode/ui/icon"
+import { IconButton } from "@opencode/ui/icon-button"
+import { Tooltip } from "@opencode/ui/tooltip"
 import { useFileComponent } from "@opencode/ui/context/file"
 import { previewSelectedLines } from "@opencode/session-ui/pierre/selection-bridge"
 import { createLineCommentControllerV2 } from "@opencode/session-ui/v2/line-comment-annotations-v2"
@@ -14,7 +19,26 @@ import { createKeyed, usePlugin, type LineRange, type MountedSession, type Sessi
 import { artifactKind } from "@opencode/util/artifact"
 
 import ArtifactView from "./artifact-view"
-import { buildLayout, editFromDisplay, foldableBlocks, hiddenLines, LINE_HEIGHT, type FoldLayout } from "./editor-fold"
+import {
+  buildLayoutFromLines,
+  editFromDisplay,
+  foldableBlocksInLines,
+  hiddenLines,
+  type FoldLayout,
+  type FoldLine,
+} from "./editor-fold"
+import {
+  duplicateLines,
+  indentGuideColumns,
+  indentLines,
+  matchingBracket,
+  moveLines,
+  nextOccurrence,
+  smartHome,
+  toggleLineComments,
+  type TextCommand,
+} from "./editor-commands"
+import { createEditorDocument, updateEditorDocument, type EditorDocument } from "./editor-lines"
 import { editBaseline, editorText } from "./editor-draft"
 import { contentDiff, reviewHunk, type ContentDiff, type DiffHunk } from "./editor-diff"
 import { removeChange, setActivity, upsertChange, type ChangeStore } from "./agent-changes"
@@ -31,7 +55,12 @@ import {
   type GhostTextEvent,
   type GhostTextState,
 } from "./ghost-text-machine"
-import { ghostPrompt, ghostRequest, reuseSegments, sanitizeGhost, withGhost, type GhostSegment } from "./ghost-text"
+import { ghostPrompt, ghostRequest, sanitizeGhost, type GhostSegment } from "./ghost-text"
+import {
+  EDITOR_FONT_SIZE,
+  EDITOR_MAX_FONT_SIZE,
+  EDITOR_MIN_FONT_SIZE,
+} from "./preferences"
 import {
   createIntentCodingState,
   intentCodingBlocks,
@@ -62,9 +91,6 @@ import {
 
 type FileSelection = { startLine: number; endLine: number; startChar: number; endChar: number }
 
-/** All three editor layers need identical bottom padding so their scroll ranges line up. */
-const EDITOR_BOTTOM_PADDING = "calc(240px + var(--scrollbar-size, 0px))"
-
 function selectionFromLines(range: LineRange): FileSelection {
   const startLine = Math.min(range.start, range.end)
   const endLine = Math.max(range.start, range.end)
@@ -85,6 +111,105 @@ function tokenStyle(token: ThemedToken) {
   return [token.color && `color:${token.color}`, flags & 1 && "font-style:italic", flags & 2 && "font-weight:bold"]
     .filter(Boolean)
     .join(";")
+}
+
+const EDITOR_PADDING_TOP = 8
+
+function clampFontSize(size: number) {
+  return Math.min(EDITOR_MAX_FONT_SIZE, Math.max(EDITOR_MIN_FONT_SIZE, Math.round(size)))
+}
+
+function lineHeightFor(fontSize: number) {
+  return Math.round(fontSize * 1.5)
+}
+
+/** The visible line containing an offset in the folded display text. */
+function displayLineAt(layout: FoldLayout, offset: number): FoldLine | undefined {
+  const lines = layout.lines
+  let low = 0
+  let high = lines.length - 1
+  let found: FoldLine | undefined
+
+  while (low <= high) {
+    const middle = (low + high) >> 1
+    const line = lines[middle]
+
+    if (offset >= line.displayStart) {
+      found = line
+      low = middle + 1
+    } else high = middle - 1
+  }
+
+  return found ?? lines[0]
+}
+
+function insertGhostAt(segments: readonly GhostSegment[], at: number, ghost: string): GhostSegment[] {
+  const out: GhostSegment[] = []
+  let offset = 0
+  let inserted = false
+
+  for (const segment of segments) {
+    const end = offset + segment.text.length
+
+    if (!inserted && at <= end) {
+      const local = Math.max(0, at - offset)
+
+      if (local > 0) out.push({ text: segment.text.slice(0, local), style: segment.style })
+      out.push({ text: ghost, ghost: true })
+
+      if (local < segment.text.length) out.push({ text: segment.text.slice(local), style: segment.style })
+      inserted = true
+    } else out.push(segment)
+
+    offset = end
+  }
+
+  if (!inserted) out.push({ text: ghost, ghost: true })
+
+  return out
+}
+
+type RenderSegment = GhostSegment & { readonly match?: boolean }
+
+function markBracketMatches(
+  segments: readonly GhostSegment[],
+  positions: readonly number[],
+): readonly RenderSegment[] {
+  if (positions.length === 0) return segments
+
+  const marked = new Set(positions)
+  const out: RenderSegment[] = []
+  let offset = 0
+
+  for (const segment of segments) {
+    let start = 0
+
+    for (let index = 0; index < segment.text.length; index++) {
+      if (!marked.has(offset + index)) continue
+
+      if (index > start) out.push({ ...segment, text: segment.text.slice(start, index) })
+      out.push({ ...segment, text: segment.text[index], match: true })
+      start = index + 1
+    }
+
+    if (start === 0) out.push(segment)
+    else if (start < segment.text.length) out.push({ ...segment, text: segment.text.slice(start) })
+
+    offset += segment.text.length
+  }
+
+  return out
+}
+
+function findMatches(text: string, query: string) {
+  if (!query) return []
+  const needle = query.toLowerCase()
+  const haystack = text.toLowerCase()
+  const matches: number[] = []
+
+  for (let at = haystack.indexOf(needle); at !== -1; at = haystack.indexOf(needle, at + needle.length)) matches.push(at)
+
+  return matches
 }
 
 function FileCommentMenu(props: {
@@ -349,11 +474,21 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
   let ghostController: AbortController | undefined
   let intentTimer: ReturnType<typeof setTimeout> | undefined
 
+  const editorPreferences = () => ctx.stores.editor.value
+  const fontSize = createMemo(() => clampFontSize(editorPreferences().fontSize ?? EDITOR_FONT_SIZE))
+  const softWrap = createMemo(() => editorPreferences().wordWrap ?? true)
+  const lineHeight = createMemo(() => lineHeightFor(fontSize()))
+
   // Collapsed regions: a Set of start-line indices (0-based) that are folded.
   const [collapsed, setCollapsed] = createStore<Record<number, boolean>>({})
 
-  // One full-file scan feeds both the fold map and the hidden-line set.
-  const blocks = createMemo(() => foldableBlocks(editorValue()))
+  // One incremental line model feeds fold scanning, layout and the per-line highlight rows.
+  const editorDocument = createMemo<EditorDocument>(
+    (previous) => updateEditorDocument(previous, editorValue()),
+    createEditorDocument(""),
+  )
+
+  const blocks = createMemo(() => foldableBlocksInLines(editorDocument().lines))
 
   const foldMap = createMemo(() => {
     const map = new Map<number, number>()
@@ -367,11 +502,74 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
   // Reusing unchanged FoldLine objects keeps the keyed gutter rows alive across keystrokes.
   const foldLayout = createMemo<FoldLayout>(
-    (previous) => buildLayout(editorValue(), hidden(), previous),
-    buildLayout("", new Set()),
+    (previous) => buildLayoutFromLines(editorDocument().lines, hidden(), previous),
+    buildLayoutFromLines([], new Set()),
   )
 
   const folded = () => hidden().size > 0
+
+  const [lineHeights, setLineHeights] = createStore<Record<number, number>>({})
+  let codeRef: HTMLDivElement | undefined
+  let measureFrame: number | undefined
+
+  const measureAll = () => {
+    if (!codeRef) return
+    const next: Record<number, number> = {}
+
+    codeRef.querySelectorAll<HTMLElement>("[data-editor-line]").forEach((node) => {
+      const number = Number(node.dataset.editorLine)
+      const height = node.offsetHeight
+
+      if (number && height > 0) next[number] = height
+    })
+
+    setLineHeights(reconcile(next))
+  }
+
+  const measureLine = (number: number) => {
+    if (!codeRef || number <= 0) return
+    const node = codeRef.querySelector<HTMLElement>(`[data-editor-line="${number}"]`)
+    const height = node?.offsetHeight ?? 0
+
+    if (height > 0 && lineHeights[number] !== height) setLineHeights(number, height)
+  }
+
+  const scheduleMeasure = () => {
+    if (measureFrame !== undefined) cancelAnimationFrame(measureFrame)
+    measureFrame = requestAnimationFrame(() => {
+      measureFrame = undefined
+      measureAll()
+    })
+  }
+
+  // Re-measure wrapped rows when the width, zoom or fold set changes. A keystroke measures only its own line.
+  createKeyed(
+    () => ({
+      path: path(),
+      wrap: softWrap(),
+      size: fontSize(),
+      folds: hidden().size,
+      rows: foldLayout().lines.length,
+    }),
+    scheduleMeasure,
+    {
+      equals: (previous, next) =>
+        previous.path === next.path &&
+        previous.wrap === next.wrap &&
+        previous.size === next.size &&
+        previous.folds === next.folds &&
+        previous.rows === next.rows,
+    },
+  )
+
+  onCleanup(() => {
+    if (measureFrame !== undefined) cancelAnimationFrame(measureFrame)
+  })
+
+  createResizeObserver(
+    () => codeRef,
+    () => scheduleMeasure(),
+  )
 
   // Write the DOM only when the model really differs from what the user already typed.
   createKeyed(foldLayout, (current) => {
@@ -389,6 +587,7 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
       setScrollY(editorRef.scrollTop)
       setScrollX(editorRef.scrollLeft)
+      scheduleMeasure()
     })
   }
 
@@ -440,52 +639,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
   /** Real line number to its row in the folded text, so marks stay beside the code when blocks are collapsed. */
   const displayRows = createMemo(() => new Map(foldLayout().lines.map((line, index) => [line.number, index])))
 
-  const addedRuns = createMemo(() => {
-    const rows = displayRows()
-
-    const indices = [
-      ...new Set(
-        [...(agentDiff()?.addedLines ?? [])].flatMap((line) => {
-          const index = rows.get(line)
-
-          return index === undefined ? [] : [index]
-        }),
-      ),
-    ].sort((a, b) => a - b)
-
-    return indices.reduce<Array<{ start: number; count: number }>>((runs, index) => {
-      const last = runs[runs.length - 1]
-
-      if (last && last.start + last.count === index) last.count++
-      else runs.push({ start: index, count: 1 })
-
-      return runs
-    }, [])
-  })
-
-  const removedRuns = createMemo(() => {
-    const change = agentDiff()
-
-    if (!change) return []
-
-    const rows = displayRows()
-    const last = Math.max(0, foldLayout().lines.length - 1)
-
-    const runs = change.removedRuns.length > 0
-      ? change.removedRuns
-      : change.removed > 0
-        ? [
-            // SAFETY: empty removed-run text array for the fallback synthetic run.
-            { line: Math.max(1, change.removedLines.size > 0 ? Math.min(...change.removedLines) : 1), lines: [] as readonly string[] }
-          ]
-        : []
-
-    return runs.map((run) => ({
-      start: rows.get(run.line) ?? last,
-      lines: run.lines,
-    }))
-  })
-
   /** The nearest visible row for a real line, so a hunk inside a folded block still gets its actions. */
   const displayRowFor = (line: number) => {
     const rows = displayRows()
@@ -499,11 +652,35 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     return 0
   }
 
-  /** One accept/reject pair per changed block, drawn beside that block instead of only in a top bar. */
+  const removedRuns = createMemo(() => {
+    const change = agentDiff()
+
+    if (!change) return []
+
+    const lines = foldLayout().lines
+
+    const runs = change.removedRuns.length > 0
+      ? change.removedRuns
+      : change.removed > 0
+        ? [
+            // SAFETY: empty removed-run text array for the fallback synthetic run.
+            { line: Math.max(1, change.removedLines.size > 0 ? Math.min(...change.removedLines) : 1), lines: [] as readonly string[] }
+          ]
+        : []
+
+    return runs.map((run) => ({
+      line: lines[displayRowFor(run.line)]?.number ?? lines[0]?.number ?? 1,
+      lines: run.lines,
+    }))
+  })
+
+  const removedByLine = createMemo(() => new Map(removedRuns().map((run) => [run.line, run])))
+
+  /** One accept/reject pair per changed block, anchored to a visible real line. */
   const hunkActions = createMemo(() =>
     (agentDiff()?.hunks ?? []).map((hunk) => ({
       hunk,
-      row: displayRowFor(hunk.newStart + 1),
+      line: foldLayout().lines[displayRowFor(hunk.newStart + 1)]?.number ?? foldLayout().lines[0]?.number ?? 1,
     })),
   )
 
@@ -668,7 +845,7 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
       // Scroll to the first changed line so the review is visible.
       const firstChanged = change.addedLines.size > 0 ? Math.min(...change.addedLines) : 1
 
-      if (editorRef) editorRef.scrollTop = Math.max(0, (firstChanged - 1) * LINE_HEIGHT)
+      if (editorRef) editorRef.scrollTop = Math.max(0, (firstChanged - 1) * lineHeight())
     }
   })().catch(() => undefined)
   onCleanup(() => permissionEvents.abort())
@@ -683,17 +860,17 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
   })
 
   // A disk change that is not our own save came from the agent: show it as a green/red diff.
-  let lastDiskText: string | undefined
+  let lastDisk: { path: string; text: string } | undefined
 
   createKeyed(contents, (text) => {
-    const previous = lastDiskText
+    const target = path()
+    // The baseline only means something for the same file, so another tab starts without one.
+    const previous = lastDisk?.path === target ? lastDisk.text : undefined
 
-    lastDiskText = text
+    lastDisk = target === undefined ? undefined : { path: target, text }
 
     // An empty-to-loaded transition is the first read of a tab, not an agent edit.
     if (previous === undefined || previous === "" || text === "" || text === previous) return
-
-    const target = path()
 
     if (expectedWrite !== undefined && text === expectedWrite) {
       expectedWrite = undefined
@@ -740,7 +917,7 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
       // Scroll to the first changed line so the review is visible.
       const firstChanged = change.addedLines.size > 0 ? Math.min(...change.addedLines) : 1
 
-      if (editorRef) editorRef.scrollTop = Math.max(0, (firstChanged - 1) * LINE_HEIGHT)
+      if (editorRef) editorRef.scrollTop = Math.max(0, (firstChanged - 1) * lineHeight())
     }
   })
 
@@ -1079,7 +1256,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
       setGhostError(undefined)
       setIntentError(undefined)
       setAgentDiff(undefined)
-      lastDiskText = undefined
       dispatchGhost({ type: "dismiss" })
       dispatchIntent({ type: "dismiss" })
       resetEditorScroll()
@@ -1088,7 +1264,6 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
       otherwise: () => {
         setGhostError(undefined)
         setAgentDiff(undefined)
-        lastDiskText = undefined
         dispatchGhost({ type: "dismiss" })
         dispatchIntent({ type: "dismiss" })
         resetEditorScroll()
@@ -1158,19 +1333,118 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
   onCleanup(() => highlighter.dispose())
 
-  const tokens = createMemo(() => highlighter.update(foldLayout().text, language()))
+  const [selection, setSelection] = createSignal({ start: 0, end: 0 })
 
-  // Retokenizing gives every span a new object, and a keyed list would then rewrite the text of all of them on each
-  // keystroke. Keeping the identity of the spans around the edit leaves only the changed ones to paint.
-  const segments = createMemo<readonly GhostSegment[]>((previous) => {
-    const next = withGhost(
-      tokens(),
-      folded() ? -1 : ghostTextOffset(ghost()),
-      folded() ? "" : (ghostTextSuggestion(ghost()) ?? ""),
-    )
+  const tokenLines = createMemo(() => highlighter.updateLines(foldLayout().text, language()))
 
-    return previous ? reuseSegments(previous, next) : next
-  }, [])
+  const bracketMatch = createMemo(() => {
+    const range = selection()
+
+    if (range.start !== range.end) return undefined
+
+    return matchingBracket(foldLayout().text, range.start)
+  })
+
+  const segmentsForLine = (line: FoldLine, index: number): readonly RenderSegment[] => {
+    const match = bracketMatch()
+
+    const positions = match
+      ? [match.open, match.close].flatMap((offset) =>
+          offset >= line.displayStart && offset < line.displayStart + line.length
+            ? [offset - line.displayStart]
+            : [],
+        )
+      : []
+
+    const tokens = markBracketMatches(tokenLines()[index] ?? [], positions)
+    const suggestion = folded() ? "" : (ghostTextSuggestion(ghost()) ?? "")
+
+    if (!suggestion) return tokens
+    const at = ghostTextOffset(ghost()) - line.displayStart
+
+    if (at < 0 || at > line.length) return tokens
+
+    return insertGhostAt(tokens, at, suggestion)
+  }
+
+  const syncSelection = (textarea: HTMLTextAreaElement) => {
+    setSelection({ start: textarea.selectionStart, end: textarea.selectionEnd })
+  }
+
+  const activeLine = createMemo(() => {
+    const range = selection()
+
+    if (range.start !== range.end) return undefined
+
+    return displayLineAt(foldLayout(), range.start)?.number
+  })
+
+  const caret = createMemo(() => {
+    const offset = selection().start
+    const line = displayLineAt(foldLayout(), offset)
+
+    if (!line) return { line: 1, column: 1 }
+
+    return { line: line.number, column: Math.max(1, offset - line.displayStart + 1) }
+  })
+
+  const visibleNumbers = createMemo(
+    () => foldLayout().lines.map((line) => line.number),
+    undefined,
+    { equals: (previous, next) => previous.length === next.length && previous.every((value, index) => value === next[index]) },
+  )
+
+  const rowIndex = createMemo(() => {
+    const map = new Map<number, number>()
+    visibleNumbers().forEach((number, index) => map.set(number, index))
+
+    return map
+  })
+
+  const guideColumnsFor = (number: number) => {
+    const index = rowIndex().get(number)
+
+    if (index === undefined) return []
+    const line = foldLayout().lines[index]
+
+    if (!line) return []
+
+    return indentGuideColumns(foldLayout().text.slice(line.displayStart, line.displayStart + line.length))
+  }
+
+  const addedBands = createMemo(() => {
+    const diff = agentDiff()
+
+    if (!diff) return []
+
+    return foldLayout().lines.filter((line) => diff.addedLines.has(line.number)).map((line) => line.number)
+  })
+
+  const removedBands = createMemo(() => {
+    if (!agentDiff()) return []
+
+    const removed = removedByLine()
+
+    return foldLayout().lines.filter((line) => removed.has(line.number)).map((line) => line.number)
+  })
+
+  const dirty = createMemo(() => {
+    const target = path()
+
+    return target ? shared.draft.dirty(props.session.key, target) : false
+  })
+
+  const lineTops = createMemo(() => {
+    const tops = new Map<number, number>()
+    let top = EDITOR_PADDING_TOP
+
+    for (const line of foldLayout().lines) {
+      tops.set(line.number, top)
+      top += lineHeights[line.number] ?? lineHeight()
+    }
+
+    return tops
+  })
 
   const selectedLines = createMemo<LineRange | null>(() => {
     const p = path()
@@ -1205,6 +1479,512 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
       if (session) layout.scroll.set(session, scrollKey, position)
     },
+  })
+
+  // Editor-only zoom. The CSS variable on the editor root drives every layer; the rest of the app never scales.
+  let zoomTimer: number | undefined
+  let zoomDelta = 0
+  const [zoomNotice, setZoomNotice] = createSignal<number>()
+
+  const applyFontSize = (size: number) => {
+    const next = clampFontSize(size)
+
+    ctx.stores.editor.update((draft) => {
+      draft.fontSize = next
+    })
+    setZoomNotice(next)
+
+    if (zoomTimer !== undefined) window.clearTimeout(zoomTimer)
+    zoomTimer = window.setTimeout(() => setZoomNotice(undefined), 900)
+  }
+
+  const adjustZoom = (delta: number) => applyFontSize(fontSize() + delta)
+  const resetZoom = () => applyFontSize(EDITOR_FONT_SIZE)
+
+  const toggleWordWrap = () => {
+    ctx.stores.editor.update((draft) => {
+      draft.wordWrap = !(draft.wordWrap ?? true)
+    })
+  }
+
+  const handleEditorWheel = (event: WheelEvent) => {
+    if (!event.ctrlKey && !event.metaKey) return
+
+    event.preventDefault()
+    event.stopPropagation()
+
+    if (event.deltaY === 0) return
+    zoomDelta += event.deltaY
+
+    if (Math.abs(zoomDelta) < 8) return
+    applyFontSize(fontSize() + (zoomDelta < 0 ? 1 : -1))
+    zoomDelta = 0
+  }
+
+  // Scroll sync is throttled to one paint per frame, and the textarea remains the native scrolling element.
+  let scrollFrame: number | undefined
+  let pendingScrollX = 0
+  let pendingScrollY = 0
+
+  const handleEditorScroll = (event: Event & { currentTarget: HTMLTextAreaElement }) => {
+    pendingScrollX = event.currentTarget.scrollLeft
+    pendingScrollY = event.currentTarget.scrollTop
+    dispatchGhost({ type: "dismiss" })
+    dispatchIntent({ type: "dismiss" })
+
+    if (scrollFrame !== undefined) return
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = undefined
+      setScrollX(pendingScrollX)
+      setScrollY(pendingScrollY)
+    })
+  }
+
+  const revealOffset = (textarea: HTMLTextAreaElement, offset: number) => {
+    const line = displayLineAt(foldLayout(), offset)
+
+    if (!line) return
+    const top = lineTops().get(line.number) ?? EDITOR_PADDING_TOP
+    const height = lineHeights[line.number] ?? lineHeight()
+    const viewTop = textarea.scrollTop
+    const viewBottom = viewTop + textarea.clientHeight
+
+    if (top < viewTop) textarea.scrollTop = Math.max(0, top - EDITOR_PADDING_TOP)
+    else if (top + height > viewBottom) textarea.scrollTop = Math.max(0, top - textarea.clientHeight / 2 + height / 2)
+  }
+
+  const applyTextCommand = (textarea: HTMLTextAreaElement, command: TextCommand) => {
+    if (folded()) return false
+    textarea.focus()
+    textarea.setSelectionRange(command.start, command.end)
+
+    const applied =
+      command.text.length === 0
+        ? command.start !== command.end && document.execCommand("delete")
+        : document.execCommand("insertText", false, command.text)
+
+    if (!applied) {
+      const next = textarea.value.slice(0, command.start) + command.text + textarea.value.slice(command.end)
+
+      edit(next)
+      textarea.value = next
+    }
+
+    textarea.setSelectionRange(command.selectionStart, command.selectionEnd)
+    syncSelection(textarea)
+    requestAnimationFrame(() => measureLine(displayLineAt(foldLayout(), command.selectionStart)?.number ?? 0))
+
+    return true
+  }
+
+  const insertTextAtCaret = (textarea: HTMLTextAreaElement, text: string) => {
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    textarea.focus()
+
+    if (!document.execCommand("insertText", false, text)) {
+      const next = textarea.value.slice(0, start) + text + textarea.value.slice(end)
+
+      edit(next)
+      textarea.value = next
+    }
+
+    const caretAt = start + text.length
+
+    textarea.setSelectionRange(caretAt, caretAt)
+    syncSelection(textarea)
+    requestAnimationFrame(() => measureLine(displayLineAt(foldLayout(), caretAt)?.number ?? 0))
+  }
+
+  // Find bar for editable text. Read-only files keep their own find through `state.find`.
+  type EditorFindState = {
+    query: string
+    matches: number[]
+    index: number
+    pos: { top: number; right: number }
+  }
+
+  const [editorFind, setEditorFind] = createSignal<EditorFindState>()
+  let findInput: HTMLInputElement | undefined
+
+  const selectFindMatch = (start: number, query: string) => {
+    const textarea = editorRef
+
+    if (!textarea) return
+    textarea.setSelectionRange(start, start + query.length)
+    syncSelection(textarea)
+    revealOffset(textarea, start)
+  }
+
+  const openEditorFind = () => {
+    const textarea = editorRef
+
+    if (!textarea) return
+    const rect = (codeRef ?? textarea).getBoundingClientRect()
+    const current = untrack(editorFind)
+
+    const selected =
+      textarea.selectionStart !== textarea.selectionEnd ? textarea.value.slice(textarea.selectionStart, textarea.selectionEnd) : ""
+
+    const query = selected || current?.query || ""
+    const matches = findMatches(textarea.value, query)
+    const index = matches.length > 0 ? 0 : -1
+
+    setEditorFind({
+      query,
+      matches,
+      index,
+      pos: { top: Math.round(rect.top) + 8, right: Math.round(window.innerWidth - rect.right) + 12 },
+    })
+
+    if (index >= 0) selectFindMatch(matches[index], query)
+
+    requestAnimationFrame(() => {
+      findInput?.focus()
+      findInput?.select()
+    })
+  }
+
+  const closeEditorFind = () => {
+    setEditorFind(undefined)
+    editorRef?.focus()
+  }
+
+  const updateEditorFind = (query: string) => {
+    const textarea = editorRef
+    const matches = findMatches(textarea?.value ?? "", query)
+    const from = textarea?.selectionStart ?? 0
+    const nextIndex = matches.length > 0 ? Math.max(0, matches.findIndex((match) => match >= from)) : -1
+
+    setEditorFind((current) => {
+      if (!current) return current
+
+      return {
+        ...current,
+        query,
+        matches,
+        index: nextIndex === -1 && matches.length > 0 ? 0 : nextIndex,
+      }
+    })
+
+    if (nextIndex >= 0) selectFindMatch(matches[nextIndex], query)
+  }
+
+  const stepEditorFind = (direction: -1 | 1) => {
+    const current = editorFind()
+
+    if (!current || current.matches.length === 0) return
+    const index = (current.index + direction + current.matches.length) % current.matches.length
+
+    setEditorFind({ ...current, index })
+    selectFindMatch(current.matches[index], current.query)
+  }
+
+  // Go-to-line overlay in the breadcrumb bar.
+  const [goToLine, setGoToLine] = createSignal<string>()
+  let goToInput: HTMLInputElement | undefined
+
+  const openGoToLine = () => {
+    setGoToLine("")
+
+    requestAnimationFrame(() => {
+      goToInput?.focus()
+      goToInput?.select()
+    })
+  }
+
+  const closeGoToLine = () => {
+    setGoToLine(undefined)
+    editorRef?.focus()
+  }
+
+  const commitGoToLine = () => {
+    const target = Number(goToLine())
+    const textarea = editorRef
+
+    if (!textarea || !Number.isFinite(target)) return closeGoToLine()
+    const lineNumber = Math.min(Math.max(Math.round(target), 1), editorDocument().lines.length)
+    const row = displayRows().get(lineNumber) ?? displayRowFor(lineNumber)
+    const line = foldLayout().lines[row]
+
+    if (!line) return closeGoToLine()
+    textarea.focus()
+    textarea.setSelectionRange(line.displayStart, line.displayStart)
+    syncSelection(textarea)
+    revealOffset(textarea, line.displayStart)
+    closeGoToLine()
+  }
+
+  const handleEditorKeyDown = (event: KeyboardEvent & { currentTarget: HTMLTextAreaElement }) => {
+    const textarea = event.currentTarget
+    const key = event.key
+    const mod = event.metaKey || event.ctrlKey
+    const blocks = intentCodingBlocks(intent())
+
+    if (mod && !event.altKey) {
+      if (key === "=" || key === "+") {
+        event.preventDefault()
+        adjustZoom(1)
+
+        return
+      }
+
+      if (key === "-") {
+        event.preventDefault()
+        adjustZoom(-1)
+
+        return
+      }
+
+      if (key === "0") {
+        event.preventDefault()
+        resetZoom()
+
+        return
+      }
+
+      if (key.toLowerCase() === "g") {
+        event.preventDefault()
+        openGoToLine()
+
+        return
+      }
+
+      if (key.toLowerCase() === "d") {
+        event.preventDefault()
+        const next = nextOccurrence(textarea.value, textarea.selectionStart, textarea.selectionEnd)
+
+        if (next) {
+          textarea.setSelectionRange(next.start, next.end)
+          syncSelection(textarea)
+          revealOffset(textarea, next.start)
+        }
+
+        return
+      }
+
+      if (key === "/") {
+        event.preventDefault()
+        applyTextCommand(
+          textarea,
+          toggleLineComments(textarea.value, textarea.selectionStart, textarea.selectionEnd, language()),
+        )
+
+        return
+      }
+    }
+
+    if (event.altKey && !mod) {
+      if (key.toLowerCase() === "z") {
+        event.preventDefault()
+        toggleWordWrap()
+
+        return
+      }
+
+      if (event.shiftKey && key === "ArrowDown") {
+        event.preventDefault()
+        applyTextCommand(textarea, duplicateLines(textarea.value, textarea.selectionStart, textarea.selectionEnd))
+
+        return
+      }
+
+      if (!event.shiftKey && (key === "ArrowUp" || key === "ArrowDown")) {
+        event.preventDefault()
+
+        const command = moveLines(
+          textarea.value,
+          textarea.selectionStart,
+          textarea.selectionEnd,
+          key === "ArrowUp" ? -1 : 1,
+        )
+
+        if (command) applyTextCommand(textarea, command)
+
+        return
+      }
+    }
+
+    if (key === "Tab" && !mod && !event.altKey) {
+      if (
+        !event.shiftKey &&
+        textarea.selectionStart === textarea.selectionEnd &&
+        blocks.length > 0
+      ) {
+        event.preventDefault()
+        acceptIntent(textarea, blocks.join("\n"))
+
+        return
+      }
+
+      if (
+        !event.shiftKey &&
+        textarea.selectionStart === textarea.selectionEnd &&
+        ghost().status === "ready"
+      ) {
+        event.preventDefault()
+        acceptGhost(textarea)
+
+        return
+      }
+
+      event.preventDefault()
+
+      if (textarea.selectionStart === textarea.selectionEnd && !event.shiftKey) insertTextAtCaret(textarea, "  ")
+      else
+        applyTextCommand(
+          textarea,
+          indentLines(textarea.value, textarea.selectionStart, textarea.selectionEnd, event.shiftKey),
+        )
+
+      return
+    }
+
+    if (key === "Escape") {
+      event.preventDefault()
+
+      if (blocks.length > 0) dispatchIntent({ type: "dismiss" })
+      else if (ghost().status === "ready") dispatchGhost({ type: "dismiss" })
+
+      return
+    }
+
+    if (key === "Enter" && !mod && !event.altKey && !event.shiftKey && !event.isComposing) {
+      if (folded() || textarea.selectionStart !== textarea.selectionEnd) return
+      const start = textarea.selectionStart
+      const value = textarea.value
+      const lineStart = value.lastIndexOf("\n", start - 1) + 1
+      const indent = value.slice(lineStart).match(/^\s*/)?.[0] ?? ""
+      const previous = value[start - 1]
+      const extra = previous === "{" || previous === "[" || previous === "(" ? "  " : ""
+
+      event.preventDefault()
+      insertTextAtCaret(textarea, `\n${indent}${extra}`)
+
+      return
+    }
+
+    if (key === "Backspace" && !mod && !event.altKey && textarea.selectionStart === textarea.selectionEnd) {
+      const start = textarea.selectionStart
+      const open = textarea.value[start - 1]
+      const close = textarea.value[start]
+
+      const paired =
+        (open === "(" && close === ")") ||
+        (open === "[" && close === "]") ||
+        (open === "{" && close === "}") ||
+        (open === '"' && close === '"') ||
+        (open === "'" && close === "'") ||
+        (open === "`" && close === "`")
+
+      if (paired) {
+        event.preventDefault()
+        applyTextCommand(textarea, { start: start - 1, end: start + 1, text: "", selectionStart: start - 1, selectionEnd: start - 1 })
+      }
+
+      return
+    }
+
+    if (key === "Home" && !mod && !event.altKey && !event.shiftKey) {
+      event.preventDefault()
+      const position = smartHome(textarea.value, textarea.selectionStart)
+
+      textarea.setSelectionRange(position, position)
+      syncSelection(textarea)
+
+      return
+    }
+
+    if (mod || event.altKey || event.isComposing || key.length !== 1) return
+
+    const pairs = new Map([
+      ["(", ")"],
+      ["[", "]"],
+      ["{", "}"],
+      ['"', '"'],
+      ["'", "'"],
+      ["`", "`"],
+    ])
+
+    const closers = new Set(pairs.values())
+    const start = textarea.selectionStart
+    const end = textarea.selectionEnd
+    const closing = pairs.get(key)
+
+    if (closing) {
+      if (start === end && textarea.value[start] === closing) {
+        event.preventDefault()
+        textarea.setSelectionRange(start + 1, start + 1)
+        syncSelection(textarea)
+
+        return
+      }
+
+      event.preventDefault()
+
+      if (start !== end) {
+        applyTextCommand(textarea, {
+          start,
+          end,
+          text: key + textarea.value.slice(start, end) + closing,
+          selectionStart: start + 1,
+          selectionEnd: end + 1,
+        })
+
+        return
+      }
+
+      insertTextAtCaret(textarea, key + closing)
+      textarea.setSelectionRange(start + 1, start + 1)
+      syncSelection(textarea)
+
+      return
+    }
+
+    if (closers.has(key) && start === end && textarea.value[start] === key) {
+      event.preventDefault()
+      textarea.setSelectionRange(start + 1, start + 1)
+      syncSelection(textarea)
+    }
+  }
+
+  const handleEditorInput = (event: InputEvent & { currentTarget: HTMLTextAreaElement }) => {
+    const textarea = event.currentTarget
+
+    syncSelection(textarea)
+
+    if (folded()) {
+      const displayCaret = applyDisplayEdit(textarea.value)
+
+      if (!event.isComposing) requestAnimationFrame(() => textarea.setSelectionRange(displayCaret, displayCaret))
+
+      dispatchGhost({ type: "dismiss" })
+      dispatchIntent({ type: "dismiss" })
+
+      return
+    }
+
+    edit(textarea.value)
+    setAgentDiff(undefined)
+
+    const line = displayLineAt(foldLayout(), textarea.selectionStart)?.number
+
+    if (line) requestAnimationFrame(() => measureLine(line))
+
+    if (event.isComposing || !event.inputType.startsWith("insert")) {
+      dispatchGhost({ type: "dismiss" })
+
+      return
+    }
+
+    dispatchGhost({ type: "typed" })
+    dispatchIntent({ type: "typed" })
+  }
+
+  onCleanup(() => {
+    if (zoomTimer !== undefined) window.clearTimeout(zoomTimer)
+
+    if (scrollFrame !== undefined) cancelAnimationFrame(scrollFrame)
   })
 
   const selectionPreview = (source: string, selection: FileSelection) => {
@@ -1331,6 +2111,14 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
       event.preventDefault()
       event.stopPropagation()
 
+      if (canEdit() && editorRef) {
+        // Find scrolls to its matches; the stored scroll must not pull the view back.
+        scrollSync.interacted()
+        openEditorFind()
+
+        return
+      }
+
       if (previewFind.open()) return
       // Find scrolls to its matches; the stored scroll must not pull the view back.
       scrollSync.interacted()
@@ -1342,7 +2130,12 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
   // A new path, e.g. after the workspace directory changes, drops the comment draft and selection of the old one.
   const moved = createMemo(on(path, () => ({}), { defer: true }))
 
-  createKeyed(moved, () => commentsUi.reset())
+  createKeyed(moved, () => {
+    commentsUi.reset()
+    setEditorFind(undefined)
+    setGoToLine(undefined)
+    setSelection({ start: 0, end: 0 })
+  })
 
   // A comment focused elsewhere, e.g. from its composer chip, opens here once this file shows.
   createKeyed(
@@ -1427,8 +2220,103 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     </div>
   )
 
+  const languageNames = new Map([
+    ["bash", "Shell"],
+    ["c", "C"],
+    ["cpp", "C++"],
+    ["csharp", "C#"],
+    ["css", "CSS"],
+    ["go", "Go"],
+    ["html", "HTML"],
+    ["java", "Java"],
+    ["javascript", "JavaScript"],
+    ["json", "JSON"],
+    ["kotlin", "Kotlin"],
+    ["markdown", "Markdown"],
+    ["php", "PHP"],
+    ["python", "Python"],
+    ["ruby", "Ruby"],
+    ["rust", "Rust"],
+    ["scss", "SCSS"],
+    ["sql", "SQL"],
+    ["swift", "Swift"],
+    ["toml", "TOML"],
+    ["typescript", "TypeScript"],
+    ["xml", "XML"],
+    ["yaml", "YAML"],
+  ])
+
+  const breadcrumbParts = () => (path() ?? "").split("/").filter(Boolean)
+  const displayLanguage = () => languageNames.get(language()) ?? ctx.t("view.language.plain")
+  const wrapLabel = () => (softWrap() ? ctx.t("view.status.wordWrapOn") : ctx.t("view.status.wordWrapOff"))
+
   const editorView = () => (
-    <div class="relative size-full min-h-0 flex flex-col overflow-hidden">
+    <div
+      class="file-editor-root relative size-full min-h-0 flex flex-col overflow-hidden"
+      style={{
+        "--editor-font-size": `${fontSize()}px`,
+        "--editor-line-height": `${lineHeight()}px`,
+      }}
+    >
+      <div class="file-editor-breadcrumb flex h-8 shrink-0 items-center gap-1 px-3">
+        <Show
+          when={goToLine() !== undefined}
+          fallback={
+            <>
+              <div class="flex min-w-0 flex-1 items-center gap-1 overflow-hidden text-12-regular" title={path()}>
+                <For each={breadcrumbParts()}>
+                  {(part, index) => (
+                    <>
+                      <Show when={index() > 0}>
+                        <span class="shrink-0 text-v2-text-text-faint">/</span>
+                      </Show>
+                      <span
+                        class="truncate"
+                        classList={{
+                          "text-v2-text-text-muted": index() < breadcrumbParts().length - 1,
+                          "text-v2-text-text-base font-medium": index() === breadcrumbParts().length - 1,
+                        }}
+                      >
+                        {part}
+                      </span>
+                    </>
+                  )}
+                </For>
+              </div>
+              <Tooltip class="flex" placement="bottom" value={ctx.t("view.find")}>
+                <IconButton
+                  variant="ghost-muted"
+                  size="normal"
+                  aria-label={ctx.t("view.find")}
+                  onClick={openEditorFind}
+                  icon={<Icon name="magnifying-glass" />}
+                />
+              </Tooltip>
+            </>
+          }
+        >
+          <input
+            ref={(element) => (goToInput = element)}
+            class="min-w-0 flex-1 bg-transparent text-12-regular text-v2-text-text-base outline-none placeholder:text-v2-text-text-faint"
+            placeholder={ctx.t("view.goToLine.placeholder")}
+            aria-label={ctx.t("view.goToLine")}
+            value={goToLine() ?? ""}
+            onInput={(event) => setGoToLine(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault()
+                event.stopPropagation()
+                commitGoToLine()
+              } else if (event.key === "Escape") {
+                event.preventDefault()
+                event.stopPropagation()
+                closeGoToLine()
+              }
+            }}
+            onBlur={() => setGoToLine(undefined)}
+          />
+        </Show>
+      </div>
       <Show when={ctx.stores.editor.value.intentCoding}>
         <div class="file-intent-bar flex shrink-0 items-center gap-2 border-b border-v2-border-border-subtle bg-v2-background-bg-base px-3 py-1.5">
           <span class="text-12-medium text-v2-text-text-muted">{ctx.t("settings.editor.intentCoding.title")}</span>
@@ -1457,184 +2345,130 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
           </button>
         </div>
       </Show>
-      <div class="relative min-h-0 flex-1 overflow-hidden">
-        {/* Agent changes are marked in the file itself, not in a separate view. */}
-        <Show when={agentDiff()}>
-          <div class="pointer-events-none absolute inset-0 z-20 overflow-hidden">
-            <div style={{ transform: `translate(${-scrollX()}px, ${-scrollY()}px)` }}>
-              {/* One box per contiguous run, so a file with many changes stays cheap to paint. */}
-              <For each={addedRuns()}>
-                {(run) => (
-                  <div
-                    class="file-agent-change-line absolute"
-                    style={{
-                      top: `${16 + run.start * LINE_HEIGHT}px`,
-                      left: "64px",
-                      right: "24px",
-                      height: `${run.count * LINE_HEIGHT}px`,
-                      background: "var(--v2-state-bg-success-subtle, rgb(47 158 68 / 0.12))",
-                    }}
-                  />
-                )}
-              </For>
-              {/* Removed lines are gone from the text, so the anchor line itself turns red with a −N badge. */}
-              <For each={removedRuns()}>
-                {(run) => (
-                  <>
-                    <div
-                      class="file-agent-change-removed absolute"
-                      style={{
-                        top: `${16 + run.start * LINE_HEIGHT}px`,
-                        left: "64px",
-                        right: "24px",
-                        height: `${LINE_HEIGHT}px`,
-                        background: "var(--v2-state-bg-danger-subtle, rgb(224 49 49 / 0.14))",
-                        "border-left": "2px solid var(--v2-state-fg-danger, #e03131)",
-                      }}
-                    />
-                    <span
-                      class="pointer-events-auto absolute select-none rounded px-1 text-11-medium"
-                      title={run.lines.join("\n")}
-                      style={{
-                        top: `${16 + run.start * LINE_HEIGHT}px`,
-                        right: "28px",
-                        height: `${LINE_HEIGHT}px`,
-                        "line-height": `${LINE_HEIGHT}px`,
-                        color: "var(--v2-state-fg-danger, #e03131)",
-                        background: "var(--v2-state-bg-danger-subtle, rgb(224 49 49 / 0.14))",
-                      }}
-                    >
-                      −{run.lines.length}
-                    </span>
-                  </>
-                )}
-              </For>
-              {/* Accept or reject a block right where it changed; the bulk actions live above the file. */}
-              <Show when={!codingActivity()}>
-                <For each={hunkActions()}>
-                  {(action) => (
-                    <div
-                      class="file-agent-hunk-actions pointer-events-auto absolute z-20 flex items-center gap-0.5"
-                      style={{
-                        top: `${16 + action.row * LINE_HEIGHT + 1}px`,
-                        right: "56px",
-                        height: `${LINE_HEIGHT - 2}px`,
-                      }}
-                    >
-                      <button
-                        type="button"
-                        class="file-agent-hunk-action file-agent-hunk-accept flex items-center justify-center rounded text-11-medium"
-                        title={ctx.t("view.agentChange.accept")}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => void reviewOneHunk(action.hunk, "accept")}
-                      >
-                        ✓
-                      </button>
-                      <button
-                        type="button"
-                        class="file-agent-hunk-action file-agent-hunk-reject flex items-center justify-center rounded text-11-medium"
-                        title={ctx.t("view.agentChange.reject")}
-                        onMouseDown={(event) => event.preventDefault()}
-                        onClick={() => void reviewOneHunk(action.hunk, "reject")}
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  )}
-                </For>
-              </Show>
-            </div>
-          </div>
-        </Show>
-        <div
-          class="file-editor-gutter absolute inset-y-0 left-0 z-10 w-14 overflow-hidden py-4 font-mono text-13-regular"
-          style={{
-            "line-height": `${LINE_HEIGHT}px`,
-            "padding-bottom": EDITOR_BOTTOM_PADDING,
-            color: "var(--v2-text-text-faint)",
-          }}
-        >
-          <div style={{ transform: `translateY(-${scrollY()}px)` }}>
-            <For each={foldLayout().lines}>
-              {(line) => {
-                const endLine = () => foldMap().get(line.number - 1)
+      <div class="relative min-h-0 flex-1 overflow-hidden" onWheel={handleEditorWheel}>
+        <div class="file-editor-code pointer-events-none absolute inset-y-0 right-0 z-0 overflow-hidden">
+          <Show when={activeLine()}>
+            {(number) => (
+              <div
+                class="file-editor-active-band absolute left-0 right-0"
+                style={{
+                  top: `${(lineTops().get(number()) ?? EDITOR_PADDING_TOP) - scrollY()}px`,
+                  height: `${lineHeights[number()] ?? lineHeight()}px`,
+                }}
+              />
+            )}
+          </Show>
+          <For each={addedBands()}>
+            {(number) => (
+              <div
+                class="file-agent-change-line file-agent-change-added absolute left-0 right-0"
+                style={{
+                  top: `${(lineTops().get(number) ?? EDITOR_PADDING_TOP) - scrollY()}px`,
+                  height: `${lineHeights[number] ?? lineHeight()}px`,
+                }}
+              />
+            )}
+          </For>
+          <For each={removedBands()}>
+            {(number) => (
+              <div
+                class="file-agent-change-removed file-agent-change-removed-band absolute left-0 right-0"
+                style={{
+                  top: `${(lineTops().get(number) ?? EDITOR_PADDING_TOP) - scrollY()}px`,
+                  height: `${lineHeights[number] ?? lineHeight()}px`,
+                }}
+              />
+            )}
+          </For>
+        </div>
+        <div class="file-editor-gutter absolute inset-y-0 left-0 z-10 overflow-hidden">
+          <div style={{ transform: `translateY(${EDITOR_PADDING_TOP - scrollY()}px)` }}>
+            <For each={visibleNumbers()}>
+              {(number) => {
+                const endLine = () => foldMap().get(number - 1)
                 const isFoldable = () => endLine() !== undefined
-                const isCollapsed = () => !!collapsed[line.number - 1]
+                const isCollapsed = () => !!collapsed[number - 1]
 
                 return (
-                  <div class="relative flex items-center" style={{ height: `${LINE_HEIGHT}px` }}>
-                    <Show when={agentDiff()?.addedLines.has(line.number)}>
-                      <span
-                        class="absolute left-0 top-1/2 size-1 -translate-y-1/2 rounded-full"
-                        style={{ background: "var(--v2-state-fg-success, #2f9e44)" }}
-                      />
+                  <div
+                    class="file-editor-gutter-row"
+                    classList={{ "file-editor-gutter-row-active": activeLine() === number }}
+                    style={{ height: `${lineHeights[number] ?? lineHeight()}px` }}
+                  >
+                    <Show when={agentDiff()?.addedLines.has(number)}>
+                      <span class="file-editor-gutter-marker file-editor-gutter-marker-add" />
                     </Show>
-                    <Show when={agentDiff()?.removedLines.has(line.number)}>
-                      <span
-                        class="absolute left-1 top-1/2 size-1 -translate-y-1/2 rounded-full"
-                        style={{ background: "var(--v2-state-fg-danger, #e03131)" }}
-                      />
+                    <Show when={agentDiff()?.removedLines.has(number)}>
+                      <span class="file-editor-gutter-marker file-editor-gutter-marker-remove" />
                     </Show>
-                    {/* Line number first, fold toggle to its right. */}
-                    <span class="flex-1 select-none pr-1 text-right">{line.number}</span>
-                    <div class="flex w-4 shrink-0 items-center justify-center">
+                    <span class="file-editor-line-number min-w-0 flex-1 select-none pr-1 text-right">{number}</span>
+                    <div class="flex w-[18px] shrink-0 items-start justify-center">
                       <Show when={isFoldable()}>
                         <button
                           type="button"
-                          class="flex size-3.5 items-center justify-center rounded opacity-40 hover:opacity-100 focus:outline-none"
-                          style={{ color: "var(--v2-text-text-muted)", "font-size": "8px", "line-height": "1" }}
+                          class="file-editor-fold"
                           title={
                             isCollapsed()
-                              ? ctx.t("view.unfold", { from: line.number, to: endLine()! + 1 })
-                              : ctx.t("view.fold", { from: line.number, to: endLine()! + 1 })
+                              ? ctx.t("view.unfold", { from: number, to: endLine()! + 1 })
+                              : ctx.t("view.fold", { from: number, to: endLine()! + 1 })
                           }
-                          onClick={() => toggleCollapse(line.number - 1)}
+                          aria-label={
+                            isCollapsed()
+                              ? ctx.t("view.unfold", { from: number, to: endLine()! + 1 })
+                              : ctx.t("view.fold", { from: number, to: endLine()! + 1 })
+                          }
+                          onClick={() => toggleCollapse(number - 1)}
                         >
                           {isCollapsed() ? "▶" : "▼"}
                         </button>
                       </Show>
                     </div>
-                    {/* Collapsed range badge */}
-                    <Show when={isCollapsed() && isFoldable()}>
-                      <span
-                        class="absolute left-full top-1/2 ml-1 -translate-y-1/2 select-none whitespace-nowrap rounded-sm px-1 opacity-60"
-                        style={{
-                          "font-size": "9px",
-                          "line-height": "1.4",
-                          color: "var(--v2-text-text-faint)",
-                          background: "var(--v2-background-bg-hover)",
-                        }}
-                      >
-                        {`<> ${line.number}–${endLine()! + 1}`}
-                      </span>
-                    </Show>
                   </div>
                 )
               }}
             </For>
           </div>
         </div>
-        <pre
+        <div
+          class="file-editor-overlay file-editor-text file-editor-code absolute inset-y-0 right-0 z-[1] overflow-hidden"
+          data-wrap={softWrap() ? "true" : "false"}
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 m-0 overflow-hidden whitespace-pre pl-16 pr-6 py-4 font-mono text-13-regular"
-          style={{
-            "line-height": `${LINE_HEIGHT}px`,
-            "tab-size": 2,
-            "padding-bottom": EDITOR_BOTTOM_PADDING,
-          }}
         >
-          {/* Transform instead of scrollTop: the browser clamps scrollTop at the end of the file. */}
-          <div style={{ transform: `translate(${-scrollX()}px, ${-scrollY()}px)` }}>
-            {/* Keyed, with the identity of the spans around the edit kept: only the spans that changed are repainted. */}
-            <For each={segments()}>
-              {(segment) => (
-                <Show when={segment.ghost} fallback={<span style={segment.style}>{segment.text}</span>}>
-                  <span class="file-ghost-text">{segment.text}</span>
-                </Show>
-              )}
+          <div ref={codeRef} class="file-editor-lines" style={{ transform: `translate(${-scrollX()}px, ${-scrollY()}px)` }}>
+            <For each={visibleNumbers()}>
+              {(number) => {
+                const segments = createMemo(() => {
+                  const index = rowIndex().get(number)
+
+                  if (index === undefined) return []
+
+                  return segmentsForLine(foldLayout().lines[index], index)
+                })
+
+                return (
+                  <div class="file-editor-line" data-editor-line={number}>
+                    <For each={guideColumnsFor(number)}>
+                      {(column) => (
+                        <span class="file-editor-indent-guide" style={{ left: `${column}ch` }} />
+                      )}
+                    </For>
+                    <For each={segments()}>
+                      {(segment) => (
+                        <Show when={segment.ghost} fallback={
+                          <span classList={{ "file-editor-bracket-match": segment.match }} style={segment.style}>
+                            {segment.text}
+                          </span>
+                        }>
+                          <span class="file-ghost-text">{segment.text}</span>
+                        </Show>
+                      )}
+                    </For>
+                  </div>
+                )
+              }}
             </For>
           </div>
-        </pre>
+        </div>
         <textarea
           ref={(element) => {
             editorRef = element
@@ -1644,111 +2478,95 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
             if (element.value !== next) element.value = next
           }}
           data-scrollable
-          onInput={(event) => {
-            const textarea = event.currentTarget
-            const displayCaret = applyDisplayEdit(textarea.value)
-
-            // Folding can change the display text, so restore the caret in display coordinates after Solid writes it.
-            if (folded() && !event.isComposing)
-              requestAnimationFrame(() => textarea.setSelectionRange(displayCaret, displayCaret))
-
-            if (folded()) {
-              dispatchGhost({ type: "dismiss" })
-              dispatchIntent({ type: "dismiss" })
-
-              return
-            }
-
-            // Only new text asks for a completion; deleting, composing, or pasting over a selection dismisses one.
-            if (event.isComposing || !event.inputType.startsWith("insert")) {
-              dispatchGhost({ type: "dismiss" })
-
-              return
-            }
-
-            dispatchGhost({ type: "typed" })
-            dispatchIntent({ type: "typed" })
-          }}
-          onKeyDown={(event) => {
-            const textarea = event.currentTarget
-            const touching = textarea.selectionStart === textarea.selectionEnd
-            const blocks = intentCodingBlocks(intent())
-
-            if (
-              event.key === "Tab" &&
-              touching &&
-              !event.shiftKey &&
-              !event.ctrlKey &&
-              !event.metaKey &&
-              !event.altKey
-            ) {
-              event.preventDefault()
-
-              if (blocks.length > 0) {
-                acceptIntent(textarea, blocks.join("\n"))
-
-                return
-              }
-
-              if (ghost().status === "ready") {
-                acceptGhost(textarea)
-
-                return
-              }
-
-              // No suggestion: Tab indents, like an editor.
-              const value = textarea.value
-              const indent = "  "
-
-              const displayCaret = applyDisplayEdit(
-                value.slice(0, textarea.selectionStart) + indent + value.slice(textarea.selectionEnd),
-              )
-
-              requestAnimationFrame(() => textarea.setSelectionRange(displayCaret, displayCaret))
-
-              return
-            }
-
-            if (event.key === "Escape") {
-              event.preventDefault()
-
-              if (blocks.length > 0) dispatchIntent({ type: "dismiss" })
-              else if (ghost().status === "ready") dispatchGhost({ type: "dismiss" })
-            }
-          }}
-          onScroll={(event) => {
-            dispatchGhost({ type: "dismiss" })
-            dispatchIntent({ type: "dismiss" })
-
-            setScrollY(event.currentTarget.scrollTop)
-            setScrollX(event.currentTarget.scrollLeft)
-          }}
-          onBlur={() => {
-            dispatchGhost({ type: "dismiss" })
-            dispatchIntent({ type: "dismiss" })
-          }}
-          onSelect={(event) => {
+          data-wrap={softWrap() ? "true" : "false"}
+          onKeyDown={handleEditorKeyDown}
+          onKeyUp={(event) => {
+            syncSelection(event.currentTarget)
             const state = ghost()
 
             if (state.status === "ready" && event.currentTarget.selectionStart !== state.offset)
               dispatchGhost({ type: "dismiss" })
           }}
-          wrap="off"
+          onInput={handleEditorInput}
+          onScroll={handleEditorScroll}
+          onSelect={(event) => {
+            syncSelection(event.currentTarget)
+            const state = ghost()
+
+            if (state.status === "ready" && event.currentTarget.selectionStart !== state.offset)
+              dispatchGhost({ type: "dismiss" })
+          }}
+          onMouseUp={(event) => syncSelection(event.currentTarget)}
+          onBlur={() => {
+            dispatchGhost({ type: "dismiss" })
+            dispatchIntent({ type: "dismiss" })
+          }}
+          wrap={softWrap() ? "soft" : "off"}
           spellcheck={false}
           aria-label={ctx.t("common.edit")}
-          class="absolute inset-0 size-full resize-none overflow-auto bg-transparent pl-16 pr-6 py-4 font-mono text-13-regular outline-none"
-          style={{
-            "line-height": `${LINE_HEIGHT}px`,
-            "tab-size": 2,
-            color: "transparent",
-            "caret-color": "var(--v2-text-text-base)",
-            "padding-bottom": EDITOR_BOTTOM_PADDING,
-          }}
+          class="file-editor-textarea file-editor-text file-editor-code absolute inset-y-0 right-0 z-[2] resize-none overflow-auto bg-transparent outline-none"
         />
+        <Show when={!codingActivity()}>
+          <div class="file-agent-hunk-actions-layer file-editor-code pointer-events-none absolute inset-y-0 right-0 z-20 overflow-hidden">
+            <For each={hunkActions()}>
+              {(action) => (
+                <div
+                  class="file-agent-hunk-actions pointer-events-auto absolute flex items-center gap-0.5"
+                  style={{
+                    top: `${(lineTops().get(action.line) ?? EDITOR_PADDING_TOP) - scrollY() + 1}px`,
+                    right: "10px",
+                    height: `${lineHeight() - 2}px`,
+                  }}
+                >
+                  <button
+                    type="button"
+                    class="file-agent-hunk-action file-agent-hunk-accept flex items-center justify-center rounded text-11-medium"
+                    title={ctx.t("view.agentChange.accept")}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => void reviewOneHunk(action.hunk, "accept")}
+                  >
+                    ✓
+                  </button>
+                  <button
+                    type="button"
+                    class="file-agent-hunk-action file-agent-hunk-reject flex items-center justify-center rounded text-11-medium"
+                    title={ctx.t("view.agentChange.reject")}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => void reviewOneHunk(action.hunk, "reject")}
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+            </For>
+          </div>
+        </Show>
+        <Show when={agentDiff()}>
+          <div class="file-editor-code pointer-events-none absolute inset-y-0 right-0 z-20 overflow-hidden">
+            <For each={removedRuns()}>
+              {(run) => (
+                <span
+                  class="pointer-events-auto absolute select-none rounded px-1 text-11-medium"
+                  title={run.lines.join("\n")}
+                  style={{
+                    top: `${(lineTops().get(run.line) ?? EDITOR_PADDING_TOP) - scrollY()}px`,
+                    right: "10px",
+                    height: `${lineHeight()}px`,
+                    "line-height": `${lineHeight()}px`,
+                    color: "var(--v2-state-fg-danger)",
+                    background: "color-mix(in srgb, var(--v2-state-fg-danger) 14%, var(--v2-background-bg-base))",
+                  }}
+                >
+                  −{Math.max(1, run.lines.length)}
+                </span>
+              )}
+            </For>
+          </div>
+        </Show>
         <Show when={ghostError()}>
           {(message) => (
             <div
-              class="pointer-events-none absolute inset-x-0 bottom-2 px-6 text-13-regular"
+              class="file-editor-code pointer-events-none absolute bottom-2 right-4 z-30 text-12-regular"
               style={{ color: "var(--v2-text-text-faint)" }}
             >
               {ctx.t("view.ghostFailed", { message: message() })}
@@ -1758,10 +2576,17 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
         <Show when={intentError()}>
           {(message) => (
             <div
-              class="pointer-events-none absolute inset-x-0 bottom-8 px-6 text-13-regular"
+              class="file-editor-code pointer-events-none absolute bottom-8 right-4 z-30 text-12-regular"
               style={{ color: "var(--v2-text-text-faint)" }}
             >
               {ctx.t("view.intentFailed", { message: message() })}
+            </div>
+          )}
+        </Show>
+        <Show when={zoomNotice()} keyed>
+          {(size) => (
+            <div class="file-editor-zoom-notice pointer-events-none absolute right-4 top-3 z-30 rounded border border-v2-border-border-subtle bg-v2-background-bg-elevated px-2 py-1 text-12-medium text-v2-text-text-muted shadow-sm">
+              {ctx.t("view.zoom", { percent: Math.round((size / EDITOR_FONT_SIZE) * 100) })}
             </div>
           )}
         </Show>
@@ -1773,38 +2598,85 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
             return (
               <div
-                class="file-intent-suggestion pointer-events-auto absolute right-4 top-12 z-10 max-w-sm rounded border border-v2-border-border-subtle bg-v2-background-bg-elevated p-3 text-12-regular opacity-80"
+                class="file-intent-suggestion pointer-events-auto absolute right-4 top-12 z-30 max-w-sm rounded border border-v2-border-border-subtle bg-v2-background-bg-elevated p-3 text-12-regular opacity-80"
                 style={{ color: "var(--v2-text-text-base)" }}
               >
                 <Show when={suggestion().explanation}>
                   <div class="mb-1 text-v2-text-text-muted">{suggestion().explanation}</div>
                 </Show>
                 <div class="flex flex-col gap-1">
-                  {blocks.map((block, index) => (
-                    <div class="flex items-start gap-2">
-                      <pre class="min-w-0 flex-1 font-mono text-12-regular whitespace-pre-wrap">{block}</pre>
-                      <button
-                        type="button"
-                        class="shrink-0 self-center rounded p-0.5 text-12-regular text-v2-text-text-muted hover:bg-v2-background-bg-hover"
-                        onClick={() => dispatchIntent({ type: "block.reject", attempt, index })}
-                      >
-                        ✕
-                      </button>
-                      <button
-                        type="button"
-                        class="shrink-0 self-center rounded p-0.5 text-12-regular text-v2-text-text-muted hover:bg-v2-background-bg-hover"
-                        onClick={() => editorRef && acceptIntent(editorRef, block, index)}
-                      >
-                        ✓
-                      </button>
-                    </div>
-                  ))}
+                  <For each={blocks}>
+                    {(block, index) => (
+                      <div class="flex items-start gap-2">
+                        <pre class="min-w-0 flex-1 font-mono text-12-regular whitespace-pre-wrap">{block}</pre>
+                        <button
+                          type="button"
+                          class="shrink-0 self-center rounded p-0.5 text-12-regular text-v2-text-text-muted hover:bg-v2-background-bg-hover"
+                          onClick={() => dispatchIntent({ type: "block.reject", attempt, index: index() })}
+                        >
+                          ✕
+                        </button>
+                        <button
+                          type="button"
+                          class="shrink-0 self-center rounded p-0.5 text-12-regular text-v2-text-text-muted hover:bg-v2-background-bg-hover"
+                          onClick={() => editorRef && acceptIntent(editorRef, block, index())}
+                        >
+                          ✓
+                        </button>
+                      </div>
+                    )}
+                  </For>
                 </div>
               </div>
             )
           }}
         </Show>
       </div>
+      <div class="file-editor-status flex h-6 shrink-0 items-center gap-3 px-3 text-12-regular text-v2-text-text-muted">
+        <span class="tabular-nums">
+          {ctx.t("view.status.position", { line: caret().line, column: caret().column })}
+        </span>
+        <span>{displayLanguage()}</span>
+        <span>{ctx.t("view.status.indentation")}</span>
+        <span classList={{ "text-v2-text-text-base": dirty() }}>
+          {dirty() ? ctx.t("view.status.dirty") : ctx.t("view.status.saved")}
+        </span>
+        <div class="flex-1" />
+        <button
+          type="button"
+          class="rounded px-1 hover:bg-v2-background-bg-hover"
+          classList={{ "text-v2-text-text-base": softWrap() }}
+          title={wrapLabel()}
+          aria-pressed={softWrap()}
+          onClick={toggleWordWrap}
+        >
+          {ctx.t("view.status.wordWrap")}
+        </button>
+      </div>
+      <Show when={editorFind()}>
+        {(find) => (
+          <FileSearchBar
+            pos={find().pos}
+            query={find().query}
+            index={find().index}
+            count={find().matches.length}
+            setInput={(element) => (findInput = element)}
+            onInput={(value) => updateEditorFind(value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault()
+                closeEditorFind()
+              } else if (event.key === "Enter") {
+                event.preventDefault()
+                stepEditorFind(event.shiftKey ? -1 : 1)
+              }
+            }}
+            onClose={closeEditorFind}
+            onPrev={() => stepEditorFind(-1)}
+            onNext={() => stepEditorFind(1)}
+          />
+        )}
+      </Show>
     </div>
   )
 

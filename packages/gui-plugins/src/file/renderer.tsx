@@ -70,7 +70,7 @@ import {
   type OpenInAppEffect,
   type OpenInAppEvent,
 } from "./open-in-app-machine"
-import { fileTabId, fileTabPath, isFileTab, openInAppParentPath, workspaceFileUrl } from "./path"
+import { fileTabId, fileTabParent, fileTabPath, isFileTab, openInAppParentPath, workspaceFileUrl } from "./path"
 import {
   createPickerState,
   pickerBrowsing,
@@ -460,15 +460,24 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
 
         return missing() ? ctx.t("tab.notFound", { name }) : name
       },
-      label: (state) => (
-        <FileVisual
-          path={path()}
-          temporary={state.preview}
-          notFound={missing()}
-          dirty={draft.dirty(state.session.key, path())}
-          dirtyLabel={ctx.t("view.unsaved")}
-        />
-      ),
+      label: (state) => {
+        const siblings = () =>
+          ctx.layout
+            .stored(state.session)
+            .filter(isFileTab)
+            .map((tabId) => fileTabPath(files, tabId))
+
+        return (
+          <FileVisual
+            path={path()}
+            parent={fileTabParent(path(), siblings())}
+            temporary={state.preview}
+            notFound={missing()}
+            dirty={draft.dirty(state.session.key, path())}
+            dirtyLabel={ctx.t("view.unsaved")}
+          />
+        )
+      },
       get missing() {
         return missing()
       },

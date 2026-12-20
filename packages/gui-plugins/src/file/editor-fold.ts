@@ -1,5 +1,5 @@
-/** One editor line is exactly this tall on all three layers: gutter, highlight and textarea. */
-export const LINE_HEIGHT = 20
+/** One editor line is exactly this tall unless it wraps. */
+export const LINE_HEIGHT = 21
 
 export type FoldBlock = { readonly startLine: number; readonly endLine: number }
 
@@ -20,29 +20,114 @@ export type FoldLayout = {
   readonly lines: readonly FoldLine[]
 }
 
-/** Foldable blocks, with the closer processed before the opener so `} else {` is both. */
+type SourceLine = { readonly text: string }
+
+type Bracket = { readonly char: string; readonly line: number }
+
+type Tag = { readonly name: string; readonly line: number }
+
+/**
+ * Foldable blocks, with the closer processed before the opener so `} else {` is both. Brackets inside strings and
+ * comments are ignored, so a brace in a string does not open a fold that never closes.
+ */
 export function foldableBlocks(text: string): FoldBlock[] {
+  return foldableBlocksInLines(text.split("\n").map((line) => ({ text: line })))
+}
+
+export function foldableBlocksInLines(lines: readonly SourceLine[]): FoldBlock[] {
   const blocks: FoldBlock[] = []
-  const stack: number[] = []
+  const brackets: Bracket[] = []
+  const tags: Tag[] = []
+  let comment = false
+  let quote: string | undefined
 
-  text.split("\n").forEach((line, index) => {
-    const trimmed = line.trim()
+  lines.forEach(({ text }, index) => {
+    const trimmed = text.trim()
 
-    if (/^[}\])]/.test(trimmed) || trimmed.startsWith("</")) {
-      const start = stack.pop()
+    if (trimmed.startsWith("</")) {
+      const start = tags.pop()
 
-      if (start !== undefined && index - start >= 2) blocks.push({ startLine: start, endLine: index })
+      if (start && index - start.line >= 2) blocks.push({ startLine: start.line, endLine: index })
+    } else if (isTagOpener(trimmed)) {
+      tags.push({ name: tagName(trimmed), line: index })
     }
 
-    const opensBracket = /[{(\[]$/.test(trimmed)
+    for (let at = 0; at < text.length; at++) {
+      const character = text[at]
+      const next = text[at + 1]
 
-    const opensTag =
-      trimmed.startsWith("<") && trimmed.endsWith(">") && !trimmed.endsWith("/>") && !trimmed.includes("</")
+      if (comment) {
+        if (character === "*" && next === "/") {
+          comment = false
+          at++
+        }
 
-    if (opensBracket || opensTag) stack.push(index)
+        continue
+      }
+
+      if (quote) {
+        if (character === "\\") at++
+        else if (character === quote) quote = undefined
+
+        continue
+      }
+
+      if (character === "/" && next === "/") break
+
+      if (character === "/" && next === "*") {
+        comment = true
+        at++
+
+        continue
+      }
+
+      if (character === '"' || character === "'" || character === "`") {
+        quote = character
+
+        continue
+      }
+
+      if (character === "{" || character === "(" || character === "[") {
+        brackets.push({ char: character, line: index })
+
+        continue
+      }
+
+      if (character !== "}" && character !== ")" && character !== "]") continue
+
+      const opener = matchingOpener(character)
+
+      if (brackets[brackets.length - 1]?.char !== opener) continue
+      const start = brackets.pop()
+
+      if (start && index - start.line >= 2) blocks.push({ startLine: start.line, endLine: index })
+    }
   })
 
   return blocks
+}
+
+function isTagOpener(trimmed: string) {
+  return (
+    trimmed.startsWith("<") &&
+    trimmed.endsWith(">") &&
+    !trimmed.startsWith("</") &&
+    !trimmed.startsWith("<!") &&
+    !trimmed.endsWith("/>") &&
+    !trimmed.includes("</")
+  )
+}
+
+function tagName(trimmed: string) {
+  return /^<([^\s/>]+)/.exec(trimmed)?.[1] ?? trimmed
+}
+
+function matchingOpener(closer: string) {
+  if (closer === "}") return "{"
+
+  if (closer === ")") return "("
+
+  return "["
 }
 
 /** Lines hidden by collapsed blocks. The opener and the closer stay visible. */
@@ -60,13 +145,21 @@ export function hiddenLines(folds: Folds, blocks: readonly FoldBlock[]): Set<num
 
 /** The folded text and the map between its offsets and the real text. */
 export function buildLayout(text: string, hidden: ReadonlySet<number>, previous?: FoldLayout): FoldLayout {
+  return buildLayoutFromLines(text.split("\n").map((line) => ({ text: line })), hidden, previous)
+}
+
+export function buildLayoutFromLines(
+  source: readonly SourceLine[],
+  hidden: ReadonlySet<number>,
+  previous?: FoldLayout,
+): FoldLayout {
   const before = previous ? new Map(previous.lines.map((line) => [line.number, line])) : undefined
   const lines: FoldLine[] = []
   const visible: string[] = []
   let realStart = 0
   let displayStart = 0
 
-  text.split("\n").forEach((content, index) => {
+  source.forEach(({ text: content }, index) => {
     if (!hidden.has(index)) {
       const number = index + 1
       const prior = before?.get(number)

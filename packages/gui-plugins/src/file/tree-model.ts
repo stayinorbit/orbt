@@ -3,7 +3,7 @@ import type { FileNode } from "@opencode/plugin/gui"
 
 export type TreeGitStatus = "added" | "deleted" | "modified" | "ignored"
 
-export const FILE_TREE_ROW_HEIGHT = 28
+export const FILE_TREE_ROW_HEIGHT = 24
 
 export type AllowedTreeInput = ReturnType<typeof buildAllowedTreeInput>
 

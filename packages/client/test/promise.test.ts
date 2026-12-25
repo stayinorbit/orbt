@@ -49,7 +49,7 @@ test("exposes every standard HTTP API group", () => {
   expect(Object.keys(client.file)).toEqual(["read", "list", "find", "write", "watch", "unwatch"])
   expect(Object.keys(client.mcp)).toEqual(["list", "resource", "add", "remove", "connect", "disconnect", "client"])
   expect(Object.keys(client.config)).toEqual(["get", "shells", "update"])
-  expect(Object.keys(client.vcs)).toEqual(["init", "get", "base", "status", "branch", "diff"])
+  expect(Object.keys(client.vcs)).toEqual(["init", "get", "base", "status", "branch", "diff", "restore"])
   expect(Object.keys(client.pty)).toEqual(["list", "create", "get", "update", "remove", "connect"])
   expect(Object.keys(client.pty.connect)).toEqual(["token"])
   expect(Object.keys(client.experimental)).toEqual([
@@ -66,6 +66,7 @@ test("exposes every standard HTTP API group", () => {
     "job",
     "completion",
     "completionHistory",
+    "vcs",
     "migration",
     "usage",
     "config",
@@ -169,6 +170,7 @@ test("nests a method under client.experimental exactly when its route is experim
     "session.stats",
     "session.wait",
     "usage.limits",
+    "vcs.restore",
     "voice.models",
     "voice.session",
   ])

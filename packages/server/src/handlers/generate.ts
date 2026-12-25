@@ -1,3 +1,4 @@
+import { CompletionHistory } from "@opencode/core/completion-history"
 import { Generate } from "@opencode/core/generate"
 import { Location } from "@opencode/core/location"
 import { LocationServiceMap } from "@opencode/core/location-services"
@@ -10,10 +11,11 @@ import {
   UnsupportedModelError,
 } from "@opencode/protocol/errors"
 import type { DecisionRequest, ImageRequest } from "@opencode/schema/generate"
+import { Completion } from "@opencode/schema/completion"
 import { Global } from "@opencode/util/global"
 import { Model } from "@opencode/schema/model"
 import { Effect } from "effect"
-import { HttpApiBuilder } from "effect/http-api"
+import { HttpApiBuilder, HttpApiSchema } from "effect/http-api"
 import { Api } from "../api"
 import { awaitPlugins, locationErrors } from "../location"
 
@@ -62,6 +64,34 @@ export const GenerateHandler = HttpApiBuilder.group(Api, "server.generate", (han
       .handle("generate.decisions", decisions)
   }),
 )
+
+export const makeCompletion = Effect.gen(function* () {
+  const global = yield* Global.Service
+  const locations = yield* LocationServiceMap.Service
+  const services = locations.get(Location.Ref.make({ directory: AbsolutePath.make(global.config) }))
+  return Effect.fn("server.generate.completion")(
+    function* (request: { readonly payload: Completion.Request }) {
+      yield* awaitPlugins
+      const generate = yield* Generate.Service
+      return { data: { text: yield* generate.complete(request.payload).pipe(Effect.mapError(generateError)) } }
+    },
+    Effect.provide(services),
+    locationErrors,
+  )
+})
+
+export const makeCompletionHistory = Effect.gen(function* () {
+  const history = yield* CompletionHistory.Service
+  return {
+    list: Effect.fn("CompletionHistoryHandler.list")(function* () {
+      return { data: yield* history.list() }
+    }),
+    clear: Effect.fn("CompletionHistoryHandler.clear")(function* () {
+      yield* history.clear()
+      return HttpApiSchema.NoContent.make()
+    }),
+  }
+})
 
 function generateError(error: Generate.Error) {
   switch (error._tag) {

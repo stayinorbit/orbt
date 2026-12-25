@@ -54,7 +54,7 @@ import {
   type GhostTextEvent,
   type GhostTextState,
 } from "./ghost-text-machine"
-import { ghostModel, ghostPrompt, ghostRequest, GHOST_TIMEOUT_MS, sanitizeGhost, type GhostSegment } from "./ghost-text"
+import { ghostModel, ghostRequest, GHOST_TIMEOUT_MS, type GhostSegment } from "./ghost-text"
 import {
   EDITOR_FONT_SIZE,
   EDITOR_MAX_FONT_SIZE,
@@ -961,12 +961,11 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
     // Omit the chat variant so a slow reasoning effort does not slow completions; the server uses its default model
     // when neither the completion preference nor the chat has a model.
     const completionModel = ghostModel(editorPreferences().completionModel, props.screen.composer.model())
-    const prompt = ghostPrompt(ghostRequest(text, realOffset, target, language()))
-
-    const request = completionModel ? { prompt, model: completionModel } : { prompt }
+    const request = ghostRequest(text, realOffset, target, language())
+    const payload = completionModel ? { ...request, model: completionModel } : request
 
     setGhostError(undefined)
-    void props.session.server.client.experimental.generate.text(request, { signal: controller.signal }).then(
+    void props.session.server.client.experimental.completion(payload, { signal: controller.signal }).then(
       (result) => {
         clearTimeout(timeout)
 
@@ -974,7 +973,7 @@ export function SessionFileView(props: { session: MountedSession; screen: Sessio
 
         if (controller.signal.aborted) return dispatchGhost({ type: "failed", attempt: effect.attempt })
 
-        dispatchGhost({ type: "resolved", attempt: effect.attempt, text: sanitizeGhost(result.text) })
+        dispatchGhost({ type: "resolved", attempt: effect.attempt, text: result.text })
       },
       (error) => {
         clearTimeout(timeout)

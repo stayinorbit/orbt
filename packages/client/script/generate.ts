@@ -10,6 +10,7 @@ import {
 import { Agent } from "@opencode/schema/agent"
 import { Artifact } from "@opencode/schema/artifact"
 import { Command } from "@opencode/schema/command"
+import { Completion } from "@opencode/schema/completion"
 import { Config } from "@opencode/schema/config"
 import { Credential } from "@opencode/schema/credential"
 import { Event } from "@opencode/schema/event"
@@ -69,6 +70,7 @@ const effectTypeReferences = [
   ...namespaceTypes("Agent", "@opencode/schema/agent", Agent),
   ...namespaceTypes("Artifact", "@opencode/schema/artifact", Artifact),
   ...namespaceTypes("Command", "@opencode/schema/command", Command),
+  ...namespaceTypes("Completion", "@opencode/schema/completion", Completion),
   ...namespaceTypes("Config", "@opencode/schema/config", Config),
   ...namespaceTypes("Credential", "@opencode/schema/credential", Credential),
   ...namespaceTypes("Event", "@opencode/schema/event", Event),

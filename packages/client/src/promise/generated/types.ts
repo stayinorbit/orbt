@@ -349,6 +349,8 @@ export type JobStatus = "running" | "completed" | "error" | "cancelled"
 
 export type JobTime = { started: number; completed?: number }
 
+export type CompletionResponse = { text: string }
+
 export type ReferenceGitSource = { type: "git"; repository: string; branch?: string }
 
 export type VcsBranch = { current?: string; default?: string }
@@ -1058,6 +1060,17 @@ export type SessionMessageCompactionCompleted = {
 }
 
 export type SessionStatsModelUsage = { model: ModelRef; steps: number; tokens: TokenUsageInfo; cost: MoneyUSD }
+
+export type CompletionHistoryEntry = {
+  id: string
+  created: number
+  path: string
+  language: string
+  model?: ModelRef
+  prompt: string
+  text?: string
+  error?: string
+}
 
 export type ProviderSettings = {
   timeout?: number | false
@@ -4768,6 +4781,20 @@ export type ExperimentalJobListInput = {
 }
 
 export type ExperimentalJobListOutput = { data: Array<JobInfo> }["data"]
+
+export type ExperimentalCompletionInput = {
+  readonly path: string
+  readonly language: string
+  readonly prefix: string
+  readonly suffix: string
+  readonly model?: { readonly id: string; readonly providerID: string; readonly variant?: string } | undefined
+}
+
+export type ExperimentalCompletionOutput = { data: CompletionResponse }["data"]
+
+export type ExperimentalCompletionHistoryListOutput = { data: Array<CompletionHistoryEntry> }["data"]
+
+export type ExperimentalCompletionHistoryClearOutput = void
 
 export type ShellListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }
 

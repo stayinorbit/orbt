@@ -753,6 +753,12 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
           description: ctx.t("settings.editor.completionModel.description"),
           keywords: "completion autocomplete model provider",
         },
+        {
+          id: "settings-editor-completion-history",
+          title: ctx.t("settings.editor.history.title"),
+          description: ctx.t("settings.editor.history.description"),
+          keywords: "completion autocomplete history log requests",
+        },
       ]
     },
     render: () => (

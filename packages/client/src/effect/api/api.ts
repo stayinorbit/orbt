@@ -40,6 +40,7 @@ import type { Pty } from "@opencode/schema/pty"
 import type { Schedule } from "@opencode/schema/schedule"
 import type { Artifact } from "@opencode/schema/artifact"
 import type { Job } from "@opencode/schema/job"
+import type { Completion } from "@opencode/schema/completion"
 import type { Reference } from "@opencode/schema/reference"
 import type { Worktree } from "@opencode/schema/worktree"
 import type { Vcs } from "@opencode/schema/vcs"
@@ -2527,6 +2528,30 @@ export type ExperimentalJobListOperation<E = never> = (
   input?: ExperimentalJobListInput,
 ) => Effect.Effect<ExperimentalJobListOutput, E>
 
+export type ExperimentalCompletionInput = {
+  readonly path: string
+  readonly language: string
+  readonly prefix: string
+  readonly suffix: string
+  readonly model?: Model.Ref | undefined
+}
+export type ExperimentalCompletionOutput = Completion.Response
+export type ExperimentalCompletionOperation<E = never> = (
+  input: ExperimentalCompletionInput,
+) => Effect.Effect<ExperimentalCompletionOutput, E>
+
+export type ExperimentalCompletionHistoryListOutput = ReadonlyArray<Completion.HistoryEntry>
+export type ExperimentalCompletionHistoryListOperation<E = never> = () => Effect.Effect<
+  ExperimentalCompletionHistoryListOutput,
+  E
+>
+
+export type ExperimentalCompletionHistoryClearOutput = void
+export type ExperimentalCompletionHistoryClearOperation<E = never> = () => Effect.Effect<
+  ExperimentalCompletionHistoryClearOutput,
+  E
+>
+
 export interface ExperimentalApi<E = never> {
   readonly persistentPty: {
     readonly read: ExperimentalPersistentPtyReadOperation<E>
@@ -2557,6 +2582,11 @@ export interface ExperimentalApi<E = never> {
     readonly delete: ExperimentalArtifactsDeleteOperation<E>
   }
   readonly job: { readonly list: ExperimentalJobListOperation<E> }
+  readonly completion: ExperimentalCompletionOperation<E>
+  readonly completionHistory: {
+    readonly list: ExperimentalCompletionHistoryListOperation<E>
+    readonly clear: ExperimentalCompletionHistoryClearOperation<E>
+  }
 }
 
 export type ShellListInput = { readonly location?: { readonly directory?: string | undefined } | undefined }

@@ -1,13 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import {
-  GHOST_MAX_CHARS,
   GHOST_PREFIX_CHARS,
   GHOST_SUFFIX_CHARS,
   ghostModel,
-  ghostPrompt,
   ghostRequest,
   reuseSegments,
-  sanitizeGhost,
   withGhost,
 } from "./ghost-text"
 
@@ -23,18 +20,6 @@ describe("ghostRequest", () => {
     expect(result.suffix).toHaveLength(GHOST_SUFFIX_CHARS)
     expect(result.prefix.endsWith("a")).toBe(true)
     expect(result.suffix.startsWith("CURSOR")).toBe(true)
-  })
-})
-
-describe("ghostPrompt", () => {
-  test("marks the caret and asks for insertable text only", () => {
-    const prompt = ghostPrompt(ghostRequest("const a = 1\n", 12, "src/a.ts", "typescript"))
-
-    expect(prompt).toContain("<CURSOR>")
-    expect(prompt).toContain("File: src/a.ts")
-    expect(prompt).toContain("Language: typescript")
-    expect(prompt).toContain("no explanation, no markdown and no code fences")
-    expect(prompt).toContain("Do not repeat code that appears before the caret")
   })
 })
 
@@ -54,44 +39,6 @@ describe("ghostModel", () => {
 
   test("omits the model when neither is set", () => {
     expect(ghostModel(undefined, undefined)).toBeUndefined()
-  })
-})
-
-describe("sanitizeGhost", () => {
-  test("keeps plain code", () => {
-    expect(sanitizeGhost("  const x = 1")).toBe("  const x = 1")
-  })
-
-  test("strips a surrounding code fence", () => {
-    expect(sanitizeGhost("```ts\nconst x = 1\n```")).toBe("const x = 1")
-  })
-
-  test("extracts a fenced block from prose", () => {
-    expect(sanitizeGhost("Here is the completion:\n```ts\nconst x = 1\n```\nHope that helps.")).toBe("const x = 1")
-  })
-
-  test("strips an unclosed code fence", () => {
-    expect(sanitizeGhost("```ts\nconst x = 1")).toBe("const x = 1")
-  })
-
-  test("normalizes line endings and trims trailing whitespace", () => {
-    expect(sanitizeGhost("const a = 1  \r\nconst b = 2\r\n")).toBe("const a = 1\nconst b = 2")
-  })
-
-  test("drops whitespace-only replies", () => {
-    expect(sanitizeGhost("   \n\t")).toBe("")
-  })
-
-  test("takes what follows an echoed caret marker", () => {
-    expect(sanitizeGhost("const a <CURSOR> = 1")).toBe(" = 1")
-  })
-
-  test("drops a reply that is too long", () => {
-    expect(sanitizeGhost("x".repeat(GHOST_MAX_CHARS + 1))).toBe("")
-  })
-
-  test("drops a reply with too many lines", () => {
-    expect(sanitizeGhost("a\nb\nc\nd\ne\nf")).toBe("")
   })
 })
 

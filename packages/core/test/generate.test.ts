@@ -16,6 +16,7 @@ import { OpenAIChat } from "@opencode/ai/protocols"
 import { TestLLM } from "@opencode/ai/testing"
 import { AISDK } from "@opencode/core/aisdk"
 import { Credential } from "@opencode/core/credential"
+import { CompletionHistory } from "@opencode/core/completion-history"
 import { Generate } from "@opencode/core/generate"
 import { Integration } from "@opencode/core/integration"
 import { IntegrationConnection } from "@opencode/core/integration/connection"
@@ -24,6 +25,7 @@ import { ModelsDev } from "@opencode/core/models-dev"
 import { ID, Info, Model, Ref, VariantID } from "@opencode/core/model"
 import { Provider } from "@opencode/core/provider"
 import { Variant } from "@opencode/core/variant"
+import { Completion } from "@opencode/schema/completion"
 import { Money } from "@opencode/schema/money"
 import { Npm } from "@opencode/util/npm"
 import { Effect, Exit, Fiber, Layer } from "effect"
@@ -81,12 +83,43 @@ const aisdk = Layer.mock(AISDK.Service, {
 })
 const client = TestLLM.testLayer({ fallback: TestLLM.text("OK", "generate") })
 
+const recorded: Completion.HistoryEntry[] = []
+const completionHistory = Layer.mock(CompletionHistory.Service, {
+  record: (entry) => Effect.sync(() => void recorded.push(entry)),
+  list: () => Effect.sync(() => [...recorded]),
+  clear: () => Effect.sync(() => void (recorded.length = 0)),
+})
 const resolver = ModelResolver.layer.pipe(Layer.provide(Layer.mergeAll(providers, models, integrations, npm, aisdk)))
-const generateDeps = Layer.mergeAll(models, RequestExecutor.fetchLayer)
+const generateDeps = Layer.mergeAll(models, RequestExecutor.fetchLayer, completionHistory)
 const it = testEffect(Generate.layer.pipe(Layer.provide(Layer.mergeAll(resolver, client, generateDeps))))
 const resolverIt = testEffect(resolver)
 const retryIt = testEffect(
   Generate.layer.pipe(Layer.provideMerge(Layer.mergeAll(resolver, TestLLM.testLayer(), generateDeps))),
+)
+const brokenHistory = Layer.mock(CompletionHistory.Service, {
+  record: () => Effect.die("history unavailable"),
+  list: () => Effect.succeed([]),
+  clear: () => Effect.void,
+})
+const brokenHistoryIt = testEffect(
+  Generate.layer.pipe(
+    Layer.provideMerge(
+      Layer.mergeAll(resolver, TestLLM.testLayer(), models, RequestExecutor.fetchLayer, brokenHistory),
+    ),
+  ),
+)
+const selectedTemperature = Info.make({
+  ...selected,
+  capabilities: { ...selected.capabilities, temperature: true },
+})
+const modelsTemperature = Layer.mock(Model.Service, {
+  get: () => Effect.succeed(selectedTemperature),
+})
+const resolverTemperature = ModelResolver.layer.pipe(
+  Layer.provide(Layer.mergeAll(providers, modelsTemperature, integrations, npm, aisdk)),
+)
+const temperatureIt = testEffect(
+  Generate.layer.pipe(Layer.provideMerge(Layer.mergeAll(resolverTemperature, TestLLM.testLayer(), generateDeps))),
 )
 
 it.effect("loads dynamic AI SDK models", () =>
@@ -98,6 +131,97 @@ it.effect("loads dynamic AI SDK models", () =>
     })
 
     expect(result).toBe("OK")
+  }),
+)
+
+retryIt.effect("completes code with a caret prompt, bounded tokens and sanitized output", () =>
+  Effect.gen(function* () {
+    const generate = yield* Generate.Service
+    const llm = yield* TestLLM.Test
+    yield* llm.push(TestLLM.text("```ts\n  return value\n```", "completion"))
+    const result = yield* generate.complete({
+      path: "src/a.ts",
+      language: "typescript",
+      prefix: "const value = ",
+      suffix: "\n",
+      model: reference,
+    })
+
+    expect(result).toBe("  return value")
+    const requests = yield* llm.requests()
+    expect(requests).toHaveLength(1)
+    expect(requests[0]).toMatchObject({ maxTokens: 128, tools: [], system: [] })
+    expect(requests[0]?.temperature).toBeUndefined()
+    expect(JSON.stringify(requests[0]?.messages)).toContain("File: src/a.ts")
+    expect(JSON.stringify(requests[0]?.messages)).toContain("const value = <CURSOR>\\n")
+    expect(typeof requests[0]?.headers?.["x-opencode-session"]).toBe("string")
+    expect(recorded.at(-1)).toMatchObject({
+      path: "src/a.ts",
+      language: "typescript",
+      text: "  return value",
+    })
+    expect(recorded.at(-1)?.error).toBeUndefined()
+    expect(recorded.at(-1)?.prompt).toContain("<CURSOR>")
+    expect(typeof recorded.at(-1)?.created).toBe("number")
+    expect(String(recorded.at(-1)?.model?.id)).toBe("gemini")
+  }),
+)
+
+retryIt.effect("records failed and cancelled completions in history", () =>
+  Effect.gen(function* () {
+    recorded.length = 0
+    const generate = yield* Generate.Service
+    const llm = yield* TestLLM.Test
+    yield* llm.always(TestLLM.failAfter(new AIError({ reason: new AuthenticationError({ message: "Invalid credentials" }) })))
+    yield* generate
+      .complete({ path: "src/a.ts", language: "typescript", prefix: "const a = ", suffix: "\n", model: reference })
+      .pipe(Effect.flip)
+    expect(recorded).toHaveLength(1)
+    expect(recorded[0]).toMatchObject({ error: "authentication: Invalid credentials" })
+    expect(recorded[0]?.text).toBeUndefined()
+
+    yield* llm.always(TestLLM.hangAfter())
+    const fiber = yield* generate
+      .complete({ path: "src/a.ts", language: "typescript", prefix: "const a = ", suffix: "\n", model: reference })
+      .pipe(Effect.forkChild({ startImmediately: true }))
+    yield* llm.wait(2)
+    yield* Fiber.interrupt(fiber)
+    expect(recorded).toHaveLength(2)
+    expect(recorded.at(-1)).toMatchObject({ error: "Cancelled" })
+  }),
+)
+
+brokenHistoryIt.effect("still completes when recording history fails", () =>
+  Effect.gen(function* () {
+    const generate = yield* Generate.Service
+    const llm = yield* TestLLM.Test
+    yield* llm.push(TestLLM.text("const value = 1", "completion"))
+    const result = yield* generate.complete({
+      path: "src/a.ts",
+      language: "typescript",
+      prefix: "const value = ",
+      suffix: "\n",
+      model: reference,
+    })
+    expect(result).toBe("const value = 1")
+  }),
+)
+
+temperatureIt.effect("sends low temperature only when the model supports it", () =>
+  Effect.gen(function* () {
+    const generate = yield* Generate.Service
+    const llm = yield* TestLLM.Test
+    yield* llm.push(TestLLM.text("return value", "completion"))
+    const result = yield* generate.complete({
+      path: "src/a.ts",
+      language: "typescript",
+      prefix: "const value = ",
+      suffix: "\n",
+      model: reference,
+    })
+
+    expect(result).toBe("return value")
+    expect((yield* llm.requests())[0]?.temperature).toBe(0.2)
   }),
 )
 
@@ -268,7 +392,11 @@ testEffect(Layer.empty).effect("attributes each stateless completion without cre
           }),
         ).toBe("OK")
       }
-    }).pipe(Effect.provide(Generate.layer.pipe(Layer.provide(Layer.mergeAll(resolver, native, models, executor)))))
+    }).pipe(
+      Effect.provide(
+        Generate.layer.pipe(Layer.provide(Layer.mergeAll(resolver, native, models, executor, completionHistory))),
+      ),
+    )
     expect(sessions).toHaveLength(2)
     expect(sessions[0]).toStartWith("ses_")
     expect(sessions[1]).not.toBe(sessions[0])
@@ -442,7 +570,7 @@ describe("image and decision generation", () => {
     Layer.provide(Layer.mergeAll(mediaProviders, mediaModels, mediaIntegrations, npm, aisdk)),
   )
   const mediaIt = testEffect(
-    Generate.layer.pipe(Layer.provide(Layer.mergeAll(mediaResolver, client, mediaModels, executor))),
+    Generate.layer.pipe(Layer.provide(Layer.mergeAll(mediaResolver, client, mediaModels, executor, completionHistory))),
   )
   const ref = (providerID: string, id: string, variant?: string) =>
     Ref.make({

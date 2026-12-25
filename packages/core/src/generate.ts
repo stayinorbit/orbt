@@ -2,11 +2,14 @@ export * as Generate from "./generate.js"
 
 import { ai, AIError, DecisionClient, ImageClient, LLMClient, Media } from "@opencode/ai/effect"
 import type { DecisionRequest, DecisionResult, ImageRequest, ImageResult } from "@opencode/schema/generate"
+import { Completion } from "@opencode/schema/completion"
 import { Money } from "@opencode/schema/money"
 import { SessionID } from "@opencode/schema/session-id"
-import { Context, Effect, Layer, Schema } from "effect"
+import { Cause, Clock, Context, Effect, Exit, Layer, Option, Schema } from "effect"
 import { RequestExecutor } from "@opencode/ai/route"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
+import { CodeCompletion } from "./code-completion.js"
+import { CompletionHistory } from "./completion-history.js"
 import { llmClient, requestExecutor } from "./effect/app-node-platform.js"
 import { Integration } from "./integration.js"
 import { ModelResolver } from "./model-resolver.js"
@@ -72,6 +75,7 @@ export type Error =
 
 export interface Interface {
   readonly text: (input: TextInput) => Effect.Effect<string, Error>
+  readonly complete: (input: Completion.Request) => Effect.Effect<string, Error>
   readonly image: (input: ImageRequest) => Effect.Effect<ImageResult, Error>
   readonly decisions: (input: DecisionRequest) => Effect.Effect<DecisionResult, Error>
 }
@@ -88,9 +92,10 @@ export const layer = Layer.effect(
     const executor = yield* RequestExecutor.Service
     const images = yield* ImageClient.Service
     const decisionClient = yield* DecisionClient.Service
+    const history = yield* CompletionHistory.Service
 
-    const runText = Effect.fn("Generate.text")(function* (input: TextInput) {
-      const resolved = yield* resolver.resolve(input.model).pipe(
+    const resolveChat = (model: Model.Ref | undefined) =>
+      resolver.resolve(model).pipe(
         Effect.catchTag(
           [
             "SessionRunnerModel.VariantUnavailableError",
@@ -102,12 +107,15 @@ export const layer = Layer.effect(
           ],
           (error) =>
             Effect.fail(
-              input.model
-                ? resolutionError(input.model, "chat", error)
+              model
+                ? resolutionError(model, "chat", error)
                 : new UnavailableError({ message: error.message, service: error.providerID }),
             ),
         ),
       )
+
+    const runText = Effect.fn("Generate.text")(function* (input: TextInput) {
+      const resolved = yield* resolveChat(input.model)
       if (!resolved && input.model) return yield* missing(input.model, "chat")
       if (!resolved)
         return yield* new UnavailableError({ message: "No model specified and no supported model is available" })
@@ -125,6 +133,61 @@ export const layer = Layer.effect(
           Effect.mapError((error) => providerError(resolved.ref, error)),
         )
       return response.text
+    })
+
+    const complete = Effect.fn("Generate.complete")(function* (input: Completion.Request) {
+      const prompt = CodeCompletion.prompt(input)
+      const created = yield* Clock.currentTimeMillis
+      let model = input.model
+      const result = yield* Effect.gen(function* () {
+        const resolved = yield* resolveChat(input.model)
+        if (!resolved && input.model) return yield* missing(input.model, "chat")
+        if (!resolved)
+          return yield* new UnavailableError({ message: "No model specified and no supported model is available" })
+        model = resolved.ref
+        const sessionID = SessionID.create()
+        const response = yield* llm
+          .generate(
+            ai.request({
+              model: resolved.model,
+              prompt,
+              maxTokens: 128,
+              ...(resolved.capabilities.temperature === true ? { temperature: 0.2 } : {}),
+              headers: {
+                "x-opencode-session": sessionID,
+                "x-opencode-session-id": sessionID,
+                "x-session-affinity": sessionID,
+                "X-Session-Id": sessionID,
+                "x-opencode-client": "opencode",
+              },
+            }),
+          )
+          .pipe(
+            ModelRetry.retryOneShot,
+            Effect.mapError((error) => providerError(resolved.ref, error)),
+          )
+        return CodeCompletion.sanitize(response.text)
+      }).pipe(
+        Effect.onExit((exit) => {
+          const entry: Completion.HistoryEntry = {
+            id: Completion.ID.create(),
+            created,
+            path: input.path,
+            language: input.language,
+            ...(model === undefined ? {} : { model }),
+            prompt,
+            ...(Exit.isSuccess(exit)
+              ? { text: exit.value }
+              : Cause.hasInterruptsOnly(exit.cause)
+                ? { error: "Cancelled" }
+                : { error: completionError(exit.cause) }),
+          }
+          return history.record(entry).pipe(
+            Effect.catchCause((cause) => Effect.logWarning("failed to record completion history", { cause })),
+          )
+        }),
+      )
+      return result
     })
 
     // A ref no model of this type has: another type's model (422) or no model at all (404).
@@ -224,6 +287,7 @@ export const layer = Layer.effect(
 
     return Service.of({
       text: (input) => credentials(runText(input)),
+      complete: (input) => credentials(complete(input)),
       image: (input) => credentials(image(input)),
       decisions: (input) => credentials(decisions(input)),
     })
@@ -233,6 +297,21 @@ export const layer = Layer.effect(
 // Provider metadata may hold undefined fields, which the JSON response schema rejects.
 function plainJson(value: Record<string, unknown>): Record<string, unknown> {
   return JSON.parse(JSON.stringify(value))
+}
+
+function completionError(cause: Cause.Cause<Error | Integration.AuthorizationError>) {
+  const failure = Cause.findErrorOption(cause)
+  if (Option.isSome(failure)) {
+    const error = failure.value
+    if (error._tag === "Integration.Authorization") return error.message
+    if (error._tag === "Generate.ProviderRequestError") {
+      const status = error.status === undefined ? "" : ` (HTTP ${error.status})`
+      return `${error.reason}${status}: ${error.message}`
+    }
+    return error.message
+  }
+  const defect = Cause.squash(cause)
+  return defect instanceof Error ? defect.message : String(defect)
 }
 
 function resolutionError(ref: Model.Ref, type: string, error: ModelResolver.Error) {
@@ -277,5 +356,5 @@ function failureReason(tag: AIError["reason"]["_tag"], status: number | undefine
 export const node = makeLocationNode({
   service: Service,
   layer,
-  deps: [ModelResolver.node, Model.node, llmClient, requestExecutor],
+  deps: [ModelResolver.node, Model.node, llmClient, requestExecutor, CompletionHistory.node],
 })

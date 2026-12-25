@@ -49,7 +49,7 @@ test("exposes every standard HTTP API group", () => {
   expect(Object.keys(client.file)).toEqual(["read", "list", "find", "write", "watch", "unwatch"])
   expect(Object.keys(client.mcp)).toEqual(["list", "resource", "add", "remove", "connect", "disconnect", "client"])
   expect(Object.keys(client.config)).toEqual(["get", "shells", "update"])
-  expect(Object.keys(client.vcs)).toEqual(["init", "get", "base", "status", "branch", "diff"])
+  expect(Object.keys(client.vcs)).toEqual(["init", "get", "base", "status", "branch", "diff", "restore"])
   expect(Object.keys(client.pty)).toEqual(["list", "create", "get", "update", "remove", "connect"])
   expect(Object.keys(client.pty.connect)).toEqual(["token"])
   expect(Object.keys(client.experimental)).toEqual([
@@ -64,11 +64,15 @@ test("exposes every standard HTTP API group", () => {
     "schedule",
     "artifacts",
     "job",
+    "completion",
+    "completionHistory",
+    "vcs",
     "migration",
     "usage",
     "config",
   ])
   expect(Object.keys(client.experimental.job)).toEqual(["list"])
+  expect(Object.keys(client.experimental.completionHistory)).toEqual(["list", "clear"])
   expect(Object.keys(client.experimental.session)).toEqual([
     "stats",
     "import",
@@ -166,6 +170,7 @@ test("nests a method under client.experimental exactly when its route is experim
     "session.stats",
     "session.wait",
     "usage.limits",
+    "vcs.restore",
     "voice.models",
     "voice.session",
   ])
@@ -370,6 +375,43 @@ test("generate.text uses the locationless public contract", async () => {
   expect(await client.experimental.generate.text({ prompt: "ping" })).toEqual({ text: "pong" })
   expect(request?.url).toBe("http://localhost:3000/api/experimental/generate/text")
   expect(await request?.json()).toEqual({ prompt: "ping" })
+})
+
+test("experimental completion and history use the public HTTP contract", async () => {
+  let request: Request | undefined
+  const history = [
+    {
+      id: "cmp_test",
+      created: 1_700_000_000_000,
+      path: "src/a.ts",
+      language: "typescript",
+      prompt: "prompt",
+      text: "return value",
+    },
+  ]
+  const client = OpenCode.make({
+    baseUrl: "http://localhost:3000",
+    fetch: async (input, init) => {
+      request = input instanceof Request ? input : new Request(input, init)
+      if (request.method === "DELETE") return new Response(null, { status: 204 })
+      if (request.url.endsWith("/history")) return Response.json({ data: history })
+      return Response.json({ data: { text: "return value" } })
+    },
+  })
+  const payload = { path: "src/a.ts", language: "typescript", prefix: "const a = ", suffix: "\n" }
+
+  expect(await client.experimental.completion(payload)).toEqual({ text: "return value" })
+  expect(request?.method).toBe("POST")
+  expect(request?.url).toBe("http://localhost:3000/api/experimental/completion")
+  expect(await request?.json()).toEqual(payload)
+
+  expect(await client.experimental.completionHistory.list()).toEqual(history)
+  expect(request?.method).toBe("GET")
+  expect(request?.url).toBe("http://localhost:3000/api/experimental/completion/history")
+
+  await client.experimental.completionHistory.clear()
+  expect(request?.method).toBe("DELETE")
+  expect(request?.url).toBe("http://localhost:3000/api/experimental/completion/history")
 })
 
 test("websearch.query uses the public HTTP contract", async () => {

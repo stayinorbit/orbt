@@ -5,6 +5,7 @@ import { getFilename } from "@opencode/util/path"
 /** A file tab's trigger content. The selected tab's icon colour comes from the tab CSS. */
 export function FileVisual(props: {
   path: string
+  parent?: string
   temporary?: boolean
   notFound?: boolean
   dirty?: boolean
@@ -20,7 +21,11 @@ export function FileVisual(props: {
         class="font-sans font-medium leading-[calc(var(--font-size-base)*1.5)] tracking-normal truncate"
         classList={{ italic: props.temporary, "line-through": props.notFound }}
         data-file-not-found={props.notFound ? "" : undefined}
+        title={props.path}
       >
+        <Show when={props.parent}>
+          {(parent) => <span class="font-normal text-v2-text-text-faint">{parent()}/</span>}
+        </Show>
         {getFilename(props.path)}
       </span>
       <Show when={props.dirty}>

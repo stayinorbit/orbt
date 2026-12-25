@@ -39,6 +39,13 @@ export class EditorHighlighter {
   constructor(private readonly style: TokenStyle) {}
 
   update(text: string, lang: Lang): readonly GhostSegment[] {
+    this.updateLines(text, lang)
+
+    return this.flatten()
+  }
+
+  /** One segment list per line. Unchanged lines keep their array identity, so a keystroke repaints one row. */
+  updateLines(text: string, lang: Lang): readonly (readonly GhostSegment[])[] {
     if (!this.live || this.lang !== lang) {
       this.live?.dispose()
       this.live = new LiveTokenizer({ lang, theme: OpenCodeTheme, code: text })
@@ -46,10 +53,10 @@ export class EditorHighlighter {
       this.text = text
       this.lines = this.allLines()
 
-      return this.flatten()
+      return this.lines.slice()
     }
 
-    if (text === this.text) return this.flatten()
+    if (text === this.text) return this.lines
 
     const { prefix, suffix } = commonEdges(this.text, text)
 
@@ -76,7 +83,7 @@ export class EditorHighlighter {
 
     if (this.lines.length !== this.live.lineCount) this.lines = this.allLines()
 
-    return this.flatten()
+    return this.lines.slice()
   }
 
   dispose() {

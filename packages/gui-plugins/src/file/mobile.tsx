@@ -6,7 +6,7 @@ import type { ChangeKind } from "@opencode/plugin/gui/review"
 import { usePlugin, usePanel, type MountedSession, type SessionScreen } from "@opencode/plugin/gui"
 import { SessionFileBrowserTab } from "./browser"
 import { useShared } from "./context"
-import { fileTabPath, isFileTab } from "./path"
+import { fileTabParent, fileTabPath, isFileTab } from "./path"
 
 const OPEN_FILE_TAB = "open-file"
 
@@ -17,6 +17,7 @@ export default function SessionMobileFiles(props: { session: MountedSession; scr
   const panel = usePanel()
   const file = props.screen.file
   const opened = createMemo(() => panel.open().filter(isFileTab))
+  const openPaths = createMemo(() => opened().map((id) => fileTabPath(file, id)))
   // The selected side tab when it is a file tab. A gone selection falls back to the first file tab.
   const activeFileTab = createMemo(() => opened().find((id) => shared.active(props.session, id)))
   const browsing = () => shared.filter.browsing(props.session.key) || !activeFileTab()
@@ -73,7 +74,12 @@ export default function SessionMobileFiles(props: { session: MountedSession; scr
                   }
                 >
                   <span dir="ltr" class="truncate">
-                    {getFilename(fileTabPath(file, id))}
+                    {(() => {
+                      const target = fileTabPath(file, id)
+                      const parent = fileTabParent(target, openPaths())
+
+                      return parent ? `${parent}/${getFilename(target)}` : getFilename(target)
+                    })()}
                   </span>
                 </Tabs.Trigger>
               )}

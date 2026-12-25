@@ -1,8 +1,10 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 import { expect } from "bun:test"
+import { CompletionHistory } from "@opencode/core/completion-history"
 import { Config } from "@opencode/core/config"
 import { Generate } from "@opencode/core/generate"
+import { Completion } from "@opencode/schema/completion"
 import { makeLocationNode } from "@opencode/util/effect/app-node"
 import { Effect, Layer, Predicate } from "effect"
 import { tmpdir } from "../../core/test/fixture/tmpdir"
@@ -15,6 +17,7 @@ const generate = makeLocationNode({
     Generate.Service,
     Effect.gen(function* () {
       const config = yield* Config.Service
+      const history = yield* CompletionHistory.Service
       return Generate.Service.of({
         text: () =>
           config.entries().pipe(
@@ -24,12 +27,25 @@ const generate = makeLocationNode({
               }),
             ),
           ),
+        complete: (input) =>
+          Effect.gen(function* () {
+            const text = JSON.stringify(input)
+            yield* history.record({
+              id: Completion.ID.create(),
+              created: 1_700_000_000_000,
+              path: input.path,
+              language: input.language,
+              prompt: `prompt:${input.path}`,
+              text,
+            })
+            return text
+          }),
         image: () => Effect.die("unused"),
         decisions: () => Effect.die("unused"),
       })
     }),
   ),
-  deps: [Config.node],
+  deps: [Config.node, CompletionHistory.node],
 })
 
 it.live("uses base configuration without depending on process.cwd()", () =>
@@ -40,8 +56,8 @@ it.live("uses base configuration without depending on process.cwd()", () =>
     yield* Effect.promise(() => Promise.all([fs.mkdir(global), fs.mkdir(project)]))
     yield* Effect.promise(() =>
       Promise.all([
-        fs.writeFile(path.join(global, "opencode.json"), JSON.stringify({ model: "base/default" })),
-        fs.writeFile(path.join(project, "opencode.json"), JSON.stringify({ model: "project/default" })),
+        fs.writeFile(path.join(global, "orbt.json"), JSON.stringify({ model: "base/default" })),
+        fs.writeFile(path.join(project, "orbt.json"), JSON.stringify({ model: "project/default" })),
       ]),
     )
     const handler = yield* ServerFetch.make(
@@ -69,6 +85,56 @@ it.live("uses base configuration without depending on process.cwd()", () =>
     expect(yield* request(handler, deprecatedPath)).toEqual({
       model: { providerID: "base", model: "default" },
     })
+  }),
+)
+
+it.live("completes code through the experimental completion route", () =>
+  Effect.gen(function* () {
+    const tmp = yield* Effect.acquireDisposable(Effect.promise(() => tmpdir("opencode-completion-")))
+    const handler = yield* ServerFetch.make(
+      {
+        database: { path: ":memory:" },
+        config: { directory: tmp.path },
+        fs: { filewatcher: false },
+        models: { fetch: false },
+      },
+      { overrides: [Generate.node.replace(generate)] },
+    )
+    const payload = { path: "src/a.ts", language: "typescript", prefix: "const a = ", suffix: "\n" }
+    const response = yield* Effect.promise(() =>
+      handler(
+        new Request("http://opencode.local/api/experimental/completion", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(payload),
+        }),
+      ),
+    )
+    expect(response.status).toBe(200)
+    const body: unknown = yield* Effect.promise(() => response.json())
+    if (!Predicate.isObject(body) || !Predicate.isObject(body.data) || typeof body.data.text !== "string")
+      throw new Error("Expected a completion response")
+    expect(JSON.parse(body.data.text)).toEqual(payload)
+
+    const historyURL = "http://opencode.local/api/experimental/completion/history"
+    const listed = yield* Effect.promise(() => handler(new Request(historyURL)))
+    expect(listed.status).toBe(200)
+    const listedBody: unknown = yield* Effect.promise(() => listed.json())
+    if (!Predicate.isObject(listedBody) || !Array.isArray(listedBody.data))
+      throw new Error("Expected a completion history response")
+    expect(listedBody.data).toHaveLength(1)
+    expect(listedBody.data[0]).toMatchObject({
+      path: payload.path,
+      language: payload.language,
+      prompt: `prompt:${payload.path}`,
+      text: JSON.stringify(payload),
+    })
+
+    const cleared = yield* Effect.promise(() => handler(new Request(historyURL, { method: "DELETE" })))
+    expect(cleared.status).toBe(204)
+    const empty = yield* Effect.promise(() => handler(new Request(historyURL)))
+    expect(empty.status).toBe(200)
+    expect(yield* Effect.promise(() => empty.json())).toEqual({ data: [] })
   }),
 )
 

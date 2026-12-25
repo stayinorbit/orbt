@@ -66,6 +66,7 @@ const generateLayer = Layer.succeed(
   Generate.Service,
   Generate.Service.of({
     text: () => Effect.succeed(""),
+    complete: () => Effect.succeed(""),
     image: () => Effect.die("unused"),
     decisions: () => Effect.die("unused"),
   }),

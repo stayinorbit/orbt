@@ -4,6 +4,7 @@ import { DateTime, Schema } from "effect"
 import { Agent } from "../src/agent.js"
 import { ConfigAgent } from "../src/config/agent.js"
 import { ConfigProvider } from "../src/config/provider.js"
+import { Completion } from "../src/completion.js"
 import { FileSystem } from "../src/filesystem.js"
 import { Form } from "../src/form.js"
 import { Job } from "../src/job.js"
@@ -190,6 +191,10 @@ describe("contract hygiene", () => {
       Mcp.ResourceCatalog,
       Mcp.ResourceContentPart,
       Mcp.ResourceContent,
+      Completion.ID,
+      Completion.Request,
+      Completion.Response,
+      Completion.HistoryEntry,
       Model.Ref,
       Model.Capabilities,
       Model.Cost,

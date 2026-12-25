@@ -3,10 +3,8 @@ export const GHOST_PREFIX_CHARS = 1_500
 
 export const GHOST_SUFFIX_CHARS = 500
 
-/** A suggestion longer than this is dropped rather than shown. */
-export const GHOST_MAX_CHARS = 240
-
-export const GHOST_MAX_LINES = 3
+/** How long one completion request may run before it is abandoned. */
+export const GHOST_TIMEOUT_MS = 8_000
 
 export type GhostRequest = {
   readonly path: string
@@ -18,8 +16,6 @@ export type GhostRequest = {
 /** One piece of the highlighted text, optionally the drawn suggestion. */
 export type GhostSegment = { readonly text: string; readonly style?: string; readonly ghost?: boolean }
 
-const marker = "<CURSOR>"
-
 /** The code around the caret, capped so one request stays small. */
 export function ghostRequest(text: string, offset: number, path: string, language: string): GhostRequest {
   return {
@@ -30,39 +26,14 @@ export function ghostRequest(text: string, offset: number, path: string, languag
   }
 }
 
-/** A completion prompt that asks for insertable text only. */
-export function ghostPrompt(input: GhostRequest) {
-  return [
-    "You complete code inside an editor.",
-    `Continue exactly at ${marker}. Reply with only the code to insert there, with no explanation and no code fences.`,
-    "Match the surrounding indentation and style, and write at most two lines.",
-    "If nothing sensible continues the code, reply with nothing.",
-    "",
-    `File: ${input.path}`,
-    `Language: ${input.language}`,
-    "```",
-    `${input.prefix}${marker}${input.suffix}`,
-    "```",
-  ].join("\n")
-}
+/** The model a completion request names: the chosen completion model, else the chat model without its variant. */
+export function ghostModel(
+  chosen: { readonly providerID: string; readonly id: string } | undefined,
+  chat: { readonly providerID: string; readonly modelID: string } | undefined,
+) {
+  if (chosen) return chosen
 
-/** The model's reply as insertable text, or nothing when it is not a usable completion. */
-export function sanitizeGhost(raw: string) {
-  const text = raw
-    .replace(/^\s*```[^\n]*\n?/, "")
-    .replace(/\n?```\s*$/, "")
-    .replace(/\r\n/g, "\n")
-    .replace(/^\n/, "")
-
-  if (!text.trim()) return ""
-
-  if (text.includes(marker)) return ""
-
-  if (text.length > GHOST_MAX_CHARS) return ""
-
-  if (text.split("\n").length > GHOST_MAX_LINES) return ""
-
-  return text
+  return chat ? { providerID: chat.providerID, id: chat.modelID } : undefined
 }
 
 /** Tokens with the suggestion inserted at `offset`, so the existing highlight layer draws it. */

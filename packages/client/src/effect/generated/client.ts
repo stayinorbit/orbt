@@ -271,6 +271,10 @@ import type {
   ExperimentalArtifactsDeleteOutput,
   ExperimentalJobListInput,
   ExperimentalJobListOutput,
+  ExperimentalCompletionInput,
+  ExperimentalCompletionOutput,
+  ExperimentalCompletionHistoryListOutput,
+  ExperimentalCompletionHistoryClearOutput,
   ShellListInput,
   ShellListOutput,
   ShellCreateInput,
@@ -1730,6 +1734,36 @@ const EndpointExperimentalJobList = (raw: RawClient["server.experimental"]) => (
     ),
   )
 
+const EndpointExperimentalCompletion =
+  (raw: RawClient["server.experimental"]) => (input: ExperimentalCompletionInput) =>
+    preserveEffect<ExperimentalCompletionOutput>()(
+      raw["completion"]({
+        payload: {
+          path: input["path"],
+          language: input["language"],
+          prefix: input["prefix"],
+          suffix: input["suffix"],
+          model: input["model"],
+        },
+      }).pipe(
+        Effect.mapError(mapClientError),
+        Effect.map((value) => value.data),
+      ),
+    )
+
+const EndpointExperimentalCompletionHistoryList = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalCompletionHistoryListOutput>()(
+    raw["completionHistory.list"]({}).pipe(
+      Effect.mapError(mapClientError),
+      Effect.map((value) => value.data),
+    ),
+  )
+
+const EndpointExperimentalCompletionHistoryClear = (raw: RawClient["server.experimental"]) => () =>
+  preserveEffect<ExperimentalCompletionHistoryClearOutput>()(
+    raw["completionHistory.clear"]({}).pipe(Effect.mapError(mapClientError)),
+  )
+
 const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
   persistentPty: {
     read: EndpointExperimentalPersistentPtyRead(raw),
@@ -1760,6 +1794,11 @@ const adaptGroupExperimental = (raw: RawClient["server.experimental"]) => ({
     delete: EndpointExperimentalArtifactsDelete(raw),
   },
   job: { list: EndpointExperimentalJobList(raw) },
+  completion: EndpointExperimentalCompletion(raw),
+  completionHistory: {
+    list: EndpointExperimentalCompletionHistoryList(raw),
+    clear: EndpointExperimentalCompletionHistoryClear(raw),
+  },
 })
 
 const EndpointShellList = (raw: RawClient["server.shell"]) => (input?: ShellListInput) =>

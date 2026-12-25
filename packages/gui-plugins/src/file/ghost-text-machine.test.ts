@@ -148,6 +148,35 @@ describe("transitionGhostText", () => {
     expect(result.effects.at(-1)).toEqual({ type: "cancel" })
   })
 
+  test("a manual trigger requests immediately", () => {
+    const result = play(createGhostTextState(true), { type: "trigger" })
+
+    expect(result.state).toEqual({ status: "debouncing", issued: 1, attempt: 1 })
+    expect(result.effects).toEqual([
+      { type: "cancel" },
+      { type: "debounce", attempt: 1, delayMs: 0 },
+    ])
+  })
+
+  test("with the setting off, a manual trigger asks for nothing", () => {
+    const result = play(createGhostTextState(false), { type: "trigger" })
+
+    expect(result.state).toEqual({ status: "off", issued: 0 })
+    expect(result.effects).toEqual([])
+  })
+
+  test("dismissing cancels a pending request too", () => {
+    const result = play(
+      createGhostTextState(true),
+      { type: "typed" },
+      { type: "debounce.fired", attempt: 1, offset: 12 },
+      { type: "dismiss" },
+    )
+
+    expect(result.state).toEqual({ status: "idle", issued: 1 })
+    expect(result.effects.at(-1)).toEqual({ type: "cancel" })
+  })
+
   test("turning the setting off cancels and turns off", () => {
     const result = play(
       createGhostTextState(true),

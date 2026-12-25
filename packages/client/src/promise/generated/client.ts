@@ -273,6 +273,10 @@ import type {
   ExperimentalArtifactsViewOutput,
   ExperimentalJobListInput,
   ExperimentalJobListOutput,
+  ExperimentalCompletionInput,
+  ExperimentalCompletionOutput,
+  ExperimentalCompletionHistoryListOutput,
+  ExperimentalCompletionHistoryClearOutput,
   ShellListInput,
   ShellListOutput,
   ShellCreateInput,
@@ -1719,6 +1723,48 @@ export function make(options: ClientOptions) {
             },
             requestOptions,
           ).then((value) => value.data),
+      },
+      completion: (input: ExperimentalCompletionInput, requestOptions?: RequestOptions) =>
+        request<{ readonly data: ExperimentalCompletionOutput }>(
+          {
+            method: "POST",
+            path: `/api/experimental/completion`,
+            body: {
+              path: input["path"],
+              language: input["language"],
+              prefix: input["prefix"],
+              suffix: input["suffix"],
+              model: input["model"],
+            },
+            successStatus: 200,
+            declaredStatuses: [400, 401, 404, 422, 502, 503],
+            empty: false,
+          },
+          requestOptions,
+        ).then((value) => value.data),
+      completionHistory: {
+        list: (requestOptions?: RequestOptions) =>
+          request<{ readonly data: ExperimentalCompletionHistoryListOutput }>(
+            {
+              method: "GET",
+              path: `/api/experimental/completion/history`,
+              successStatus: 200,
+              declaredStatuses: [400, 401],
+              empty: false,
+            },
+            requestOptions,
+          ).then((value) => value.data),
+        clear: (requestOptions?: RequestOptions) =>
+          request<ExperimentalCompletionHistoryClearOutput>(
+            {
+              method: "DELETE",
+              path: `/api/experimental/completion/history`,
+              successStatus: 204,
+              declaredStatuses: [400, 401],
+              empty: true,
+            },
+            requestOptions,
+          ),
       },
       vcs: {
         restore: (input: ExperimentalVcsRestoreInput, requestOptions?: RequestOptions) =>

@@ -14,7 +14,9 @@ import {
 import { createStore } from "solid-js/store"
 import { Button } from "@opencode/ui/button"
 import { Icon } from "@opencode/ui/icon"
+import { IconButton } from "@opencode/ui/icon-button"
 import { Menu } from "@opencode/ui/menu"
+import { Tooltip } from "@opencode/ui/tooltip"
 import { SessionFilePanelV2, SessionFilePanelV2Empty } from "@opencode/session-ui/v2/session-file-panel-v2"
 import { SessionReviewV2Sidebar, SessionReviewV2SidebarToggle } from "@opencode/session-ui/v2/session-review-v2"
 import { getFilename } from "@opencode/util/path"
@@ -30,7 +32,6 @@ import {
   type SessionScreen,
 } from "@opencode/plugin/gui"
 import { current, useShared } from "./context"
-import AgentReviewBar from "./agent-review-bar"
 import SessionFileList, { applyFileListKeyDown } from "./list"
 import OpenInAppButton, { useOpenInApp } from "./open-in-app"
 import { fileTabPath, isFileTab } from "./path"
@@ -340,6 +341,12 @@ export function SessionFileBrowserTab(props: {
     return project.name || getFilename(project.worktree) || project.worktree
   })
 
+  const activePath = createMemo(() => {
+    const active = props.active
+
+    return active ? normalizeFileTreeV2Path(active) : undefined
+  })
+
   const optionID = (path: string) => `${resultsID}-option-${(results()?.files ?? emptyFiles).indexOf(path)}`
 
   // Moves keyboard focus to this view's own filter input once "Open file" asks this view for it and the input is
@@ -378,11 +385,21 @@ export function SessionFileBrowserTab(props: {
   // unmounts the whole panel on every file-tab switch and resets sidebar scroll.
   return (
     <div class="flex h-full min-h-0 flex-col">
-      <AgentReviewBar session={props.session} screen={props.screen} />
       <div class="min-h-0 flex-1">
     <SessionFilePanelV2
       toolbar={!props.mobile && !props.placeholder && !sidebarOpened()}
-      toolbarStart={<span class="truncate font-[530]">{title()}</span>}
+      toolbarStart={
+        <Show when={activePath()} fallback={<span class="truncate font-[530]">{title()}</span>}>
+          {(active) => (
+            <span class="flex min-w-0 items-baseline">
+              <span class="min-w-0 truncate text-v2-text-text-muted">
+                {active().slice(0, active().lastIndexOf("/") + 1)}
+              </span>
+              <span class="min-w-0 truncate font-[530]">{active().slice(active().lastIndexOf("/") + 1)}</span>
+            </span>
+          )}
+        </Show>
+      }
       toolbarEnd={openInShown() ? openInButton() : undefined}
       sidebarCollapsed={!sidebarOpened()}
       sidebarToggleGap={10}
@@ -402,34 +419,34 @@ export function SessionFileBrowserTab(props: {
           title={<span class="truncate font-[530]">{title()}</span>}
           actions={
             <div class="flex items-center gap-1">
-              <button
-                type="button"
-                class="rounded p-1 text-v2-text-text-muted hover:bg-v2-background-bg-hover"
-                title={ctx.t("tree.refresh")}
-                aria-label={ctx.t("tree.refresh")}
-                disabled={refreshing()}
-                onClick={() => void refreshTree()}
-              >
-                <Icon name="refresh" size="small" class={refreshing() ? "animate-spin" : ""} />
-              </button>
-              <button
-                type="button"
-                class="rounded p-1 text-v2-text-text-muted hover:bg-v2-background-bg-hover"
-                title={ctx.t("newFile.title")}
-                aria-label={ctx.t("newFile.title")}
-                onClick={() => createFile(targetDir())}
-              >
-                <Icon name="file-document" size="small" />
-              </button>
-              <button
-                type="button"
-                class="rounded p-1 text-v2-text-text-muted hover:bg-v2-background-bg-hover"
-                title={ctx.t("newFolder.title")}
-                aria-label={ctx.t("newFolder.title")}
-                onClick={() => createFolder(targetDir())}
-              >
-                <Icon name="folder-add-left" size="small" />
-              </button>
+              <Tooltip class="flex" placement="bottom" value={ctx.t("tree.refresh")}>
+                <IconButton
+                  variant="ghost-muted"
+                  size="normal"
+                  aria-label={ctx.t("tree.refresh")}
+                  disabled={refreshing()}
+                  onClick={() => void refreshTree()}
+                  icon={<Icon name="refresh" class={refreshing() ? "animate-spin" : undefined} />}
+                />
+              </Tooltip>
+              <Tooltip class="flex" placement="bottom" value={ctx.t("newFile.title")}>
+                <IconButton
+                  variant="ghost-muted"
+                  size="normal"
+                  aria-label={ctx.t("newFile.title")}
+                  onClick={() => createFile(targetDir())}
+                  icon={<Icon name="file-document" />}
+                />
+              </Tooltip>
+              <Tooltip class="flex" placement="bottom" value={ctx.t("newFolder.title")}>
+                <IconButton
+                  variant="ghost-muted"
+                  size="normal"
+                  aria-label={ctx.t("newFolder.title")}
+                  onClick={() => createFolder(targetDir())}
+                  icon={<Icon name="folder-add-left" />}
+                />
+              </Tooltip>
             </div>
           }
           filter={filter()}

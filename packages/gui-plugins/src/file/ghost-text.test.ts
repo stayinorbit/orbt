@@ -1,12 +1,10 @@
 import { describe, expect, test } from "bun:test"
 import {
-  GHOST_MAX_CHARS,
   GHOST_PREFIX_CHARS,
   GHOST_SUFFIX_CHARS,
-  ghostPrompt,
+  ghostModel,
   ghostRequest,
   reuseSegments,
-  sanitizeGhost,
   withGhost,
 } from "./ghost-text"
 
@@ -25,39 +23,22 @@ describe("ghostRequest", () => {
   })
 })
 
-describe("ghostPrompt", () => {
-  test("marks the caret and asks for insertable text only", () => {
-    const prompt = ghostPrompt(ghostRequest("const a = 1\n", 12, "src/a.ts", "typescript"))
+describe("ghostModel", () => {
+  const chat = { providerID: "anthropic", modelID: "claude-sonnet", variant: "high" }
 
-    expect(prompt).toContain("<CURSOR>")
-    expect(prompt).toContain("File: src/a.ts")
-    expect(prompt).toContain("no explanation and no code fences")
-  })
-})
-
-describe("sanitizeGhost", () => {
-  test("keeps plain code", () => {
-    expect(sanitizeGhost("  const x = 1")).toBe("  const x = 1")
+  test("uses the chosen completion model without the chat variant", () => {
+    expect(ghostModel({ providerID: "opencode", id: "big-pickle" }, chat)).toEqual({
+      providerID: "opencode",
+      id: "big-pickle",
+    })
   })
 
-  test("strips a surrounding code fence", () => {
-    expect(sanitizeGhost("```ts\nconst x = 1\n```")).toBe("const x = 1")
+  test("falls back to the chat model", () => {
+    expect(ghostModel(undefined, chat)).toEqual({ providerID: "anthropic", id: "claude-sonnet" })
   })
 
-  test("drops whitespace-only replies", () => {
-    expect(sanitizeGhost("   \n\t")).toBe("")
-  })
-
-  test("drops a reply that repeats the caret marker", () => {
-    expect(sanitizeGhost("<CURSOR>\nconst x = 1")).toBe("")
-  })
-
-  test("drops a reply that is too long", () => {
-    expect(sanitizeGhost("x".repeat(GHOST_MAX_CHARS + 1))).toBe("")
-  })
-
-  test("drops a reply with too many lines", () => {
-    expect(sanitizeGhost("a\nb\nc\nd")).toBe("")
+  test("omits the model when neither is set", () => {
+    expect(ghostModel(undefined, undefined)).toBeUndefined()
   })
 })
 

@@ -4,18 +4,201 @@
   font-style: italic;
 }
 
-.file-intent-bar {
-  background: linear-gradient(180deg, var(--v2-background-bg-elevated), var(--v2-background-bg-base));
-  box-shadow: 0 1px 0 var(--v2-border-border-subtle);
+.file-editor-root {
+  --editor-font-size: 14px;
+  --editor-line-height: calc(var(--editor-font-size) * 1.5);
+  --editor-gutter-width: calc(var(--editor-font-size) * 4);
+  --editor-padding-x: 8px;
+  --editor-padding-block: 8px;
 }
 
 .file-editor-gutter {
+  width: var(--editor-gutter-width);
   border-right: 1px solid var(--v2-border-border-subtle);
+  background: var(--v2-background-bg-base);
+  font-family: var(--font-family-mono);
+  font-size: var(--editor-font-size);
+  line-height: var(--editor-line-height);
 }
 
-.file-intent-suggestion {
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
-  backdrop-filter: blur(8px);
+/* One metrics source for the highlight layer and the input overlay, so they cannot drift. */
+.file-editor-text {
+  margin: 0;
+  border: 0;
+  font-family: var(--font-family-mono);
+  font-size: var(--editor-font-size);
+  font-weight: 400;
+  font-style: normal;
+  line-height: var(--editor-line-height);
+  letter-spacing: normal;
+  font-variant-ligatures: none;
+  tab-size: 2;
+  white-space: pre;
+  overflow-wrap: normal;
+  padding: var(--editor-padding-block) var(--editor-padding-x) 240px;
+}
+
+.file-editor-text[data-wrap="true"] {
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.file-editor-code {
+  left: var(--editor-gutter-width);
+}
+
+.file-editor-overlay-text {
+  color: var(--v2-text-text-base);
+}
+
+.file-editor-lines {
+  min-width: 100%;
+}
+
+.file-editor-line {
+  position: relative;
+  min-height: var(--editor-line-height);
+  width: 100%;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  word-break: inherit;
+}
+
+.file-editor-indent-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: color-mix(in srgb, var(--v2-text-text-base) 10%, transparent);
+  pointer-events: none;
+}
+
+.file-editor-bracket-match {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--v2-background-bg-accent) 30%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--v2-background-bg-accent) 45%, transparent);
+}
+
+.file-editor-active-band {
+  background: color-mix(in srgb, var(--v2-text-text-base) 5%, transparent);
+}
+
+.file-agent-change-added {
+  background: color-mix(in srgb, var(--v2-state-fg-success) 10%, transparent);
+  border-left: 2px solid var(--v2-state-fg-success);
+}
+
+.file-agent-change-removed-band {
+  background: color-mix(in srgb, var(--v2-state-fg-danger) 12%, transparent);
+  border-left: 2px solid var(--v2-state-fg-danger);
+}
+
+.file-editor-gutter-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  color: var(--v2-text-text-faint);
+}
+
+.file-editor-gutter-row-active {
+  background: color-mix(in srgb, var(--v2-text-text-base) 5%, transparent);
+  color: var(--v2-text-text-base);
+}
+
+.file-editor-gutter-marker {
+  position: absolute;
+  top: calc(var(--editor-line-height) / 2 - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+}
+
+.file-editor-gutter-marker-add {
+  left: 2px;
+  background: var(--v2-state-fg-success);
+}
+
+.file-editor-gutter-marker-remove {
+  left: 7px;
+  background: var(--v2-state-fg-danger);
+}
+
+.file-editor-line-number {
+  line-height: var(--editor-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.file-editor-gutter-row-active .file-editor-line-number {
+  font-weight: var(--font-weight-medium);
+}
+
+.file-editor-fold {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: var(--editor-line-height);
+  border-radius: 4px;
+  color: var(--v2-text-text-muted);
+  font-size: 10px;
+  line-height: var(--editor-line-height);
+  opacity: 0.55;
+}
+
+.file-editor-fold:hover,
+.file-editor-fold:focus-visible {
+  opacity: 1;
+  background: var(--v2-background-bg-hover);
+}
+
+.file-editor-fold:focus-visible {
+  outline: 2px solid var(--v2-border-border-strong);
+  outline-offset: -2px;
+}
+
+.file-editor-textarea {
+  color: transparent;
+  background: transparent;
+  caret-color: var(--v2-text-text-base);
+  scrollbar-gutter: stable;
+  resize: none;
+  outline: none;
+}
+
+.file-editor-overlay.file-editor-text {
+  padding-right: calc(var(--editor-padding-x) + var(--scrollbar-size, 0px));
+  overflow: hidden;
+}
+
+.file-editor-textarea::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--v2-background-bg-accent) 38%, transparent);
+}
+
+.file-editor-breadcrumb {
+  border-bottom: 1px solid var(--v2-border-border-subtle);
+  background: var(--v2-background-bg-base);
+}
+
+.file-editor-status {
+  border-top: 1px solid var(--v2-border-border-subtle);
+  background: var(--v2-background-bg-base);
+}
+
+.file-editor-zoom-notice {
+  animation: file-editor-zoom-out 900ms ease-out forwards;
+}
+
+@keyframes file-editor-zoom-out {
+  0%,
+  55% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 /* The status row grows in when the agent starts writing or deleting. */

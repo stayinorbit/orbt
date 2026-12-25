@@ -70,7 +70,7 @@ import {
   type OpenInAppEffect,
   type OpenInAppEvent,
 } from "./open-in-app-machine"
-import { fileTabId, fileTabPath, isFileTab, openInAppParentPath, workspaceFileUrl } from "./path"
+import { fileTabId, fileTabParent, fileTabPath, isFileTab, openInAppParentPath, workspaceFileUrl } from "./path"
 import {
   createPickerState,
   pickerBrowsing,
@@ -460,15 +460,24 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
 
         return missing() ? ctx.t("tab.notFound", { name }) : name
       },
-      label: (state) => (
-        <FileVisual
-          path={path()}
-          temporary={state.preview}
-          notFound={missing()}
-          dirty={draft.dirty(state.session.key, path())}
-          dirtyLabel={ctx.t("view.unsaved")}
-        />
-      ),
+      label: (state) => {
+        const siblings = () =>
+          ctx.layout
+            .stored(state.session)
+            .filter(isFileTab)
+            .map((tabId) => fileTabPath(files, tabId))
+
+        return (
+          <FileVisual
+            path={path()}
+            parent={fileTabParent(path(), siblings())}
+            temporary={state.preview}
+            notFound={missing()}
+            dirty={draft.dirty(state.session.key, path())}
+            dirtyLabel={ctx.t("view.unsaved")}
+          />
+        )
+      },
       get missing() {
         return missing()
       },
@@ -655,14 +664,14 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
   ctx.add(
     Command,
     (): Command => ({
-      id: "intent-coding",
-      title: ctx.t("command.intent.toggle"),
+      id: "ghost-text",
+      title: ctx.t("command.ghost.toggle"),
       group: ctx.t("command.category.view"),
-      keywords: "intent coding ai suggestion",
+      keywords: "autocomplete completion copilot ai suggestion ghost text",
       editable: true,
       run: () => {
         ctx.stores.editor.update((preferences) => {
-          preferences.intentCoding = !preferences.intentCoding
+          preferences.ghostText = !preferences.ghostText
         })
       },
     }),
@@ -736,13 +745,19 @@ const setup: Plugin.Setup<typeof File> = (ctx) => {
           id: "settings-editor-ghost-text",
           title: ctx.t("settings.editor.ghostText.title"),
           description: ctx.t("settings.editor.ghostText.description"),
-          keywords: "completion autocomplete suggestion copilot",
+          keywords: "completion autocomplete suggestion copilot ghost text",
         },
         {
-          id: "settings-editor-intent-coding",
-          title: ctx.t("settings.editor.intentCoding.title"),
-          description: ctx.t("settings.editor.intentCoding.description"),
-          keywords: "intent coding ai collaborator suggestion",
+          id: "settings-editor-completion-model",
+          title: ctx.t("settings.editor.completionModel.title"),
+          description: ctx.t("settings.editor.completionModel.description"),
+          keywords: "completion autocomplete model provider",
+        },
+        {
+          id: "settings-editor-completion-history",
+          title: ctx.t("settings.editor.history.title"),
+          description: ctx.t("settings.editor.history.description"),
+          keywords: "completion autocomplete history log requests",
         },
       ]
     },

@@ -1,5 +1,5 @@
 /** How long typing must pause before a suggestion is requested. */
-export const GHOST_DEBOUNCE_MS = 320
+export const GHOST_DEBOUNCE_MS = 180
 
 /**
  * Ghost text is one suggestion at the caret while typing.
@@ -25,6 +25,8 @@ export type GhostTextState =
 export type GhostTextEvent =
   | { readonly type: "setting.changed"; readonly enabled: boolean }
   | { readonly type: "typed" }
+  /** Manual request; bypasses the typing debounce. */
+  | { readonly type: "trigger" }
   | { readonly type: "debounce.fired"; readonly attempt: number; readonly offset: number }
   | { readonly type: "resolved"; readonly attempt: number; readonly text: string }
   | { readonly type: "failed"; readonly attempt: number }
@@ -66,7 +68,8 @@ export function transitionGhostText(state: GhostTextState, event: GhostTextEvent
       return { state: { status: "idle", issued: state.issued }, effects: [] }
     }
 
-    case "typed": {
+    case "typed":
+    case "trigger": {
       if (state.status === "off") return { state, effects: [] }
 
       const attempt = state.issued + 1
@@ -76,7 +79,7 @@ export function transitionGhostText(state: GhostTextState, event: GhostTextEvent
         // A previous suggestion and any request for it stop the moment the user types again.
         effects: [
           { type: "cancel" },
-          { type: "debounce", attempt, delayMs: GHOST_DEBOUNCE_MS },
+          { type: "debounce", attempt, delayMs: event.type === "trigger" ? 0 : GHOST_DEBOUNCE_MS },
         ],
       }
     }
